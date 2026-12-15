@@ -1,0 +1,2254 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>馬尼拉</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #dcebe8;
+        --surface: #f4f8f5;
+        --surface2: #e2efe9;
+        --text: #17312e;
+        --dim: #55706a;
+        --border: #a9c4ba;
+        --accent: #0f766e;
+        --on-accent: #ffffff;
+        --brass: #9a6b1f;
+        --danger: #b3372a;
+        --sea1: #2a9d8f;
+        --sea2: #177e74;
+        --sea-text: #ffffff;
+        --wood: #8a5a33;
+        --chip: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1a20;
+          --surface: #12262e;
+          --surface2: #18313b;
+          --text: #e8f2ee;
+          --dim: #9db8b0;
+          --border: #2c4a52;
+          --accent: #2dd4bf;
+          --on-accent: #06231f;
+          --brass: #d9a94f;
+          --danger: #f08a7a;
+          --sea1: #14665e;
+          --sea2: #0d4a47;
+          --sea-text: #eafffa;
+          --wood: #a9743f;
+          --chip: #1d3a44;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+      button { font: inherit; cursor: pointer; color: inherit; background: none; border: none; }
+      button:disabled { cursor: not-allowed; opacity: .45; }
+      input, select { font: inherit; }
+      .serif { font-family: "Noto Serif TC", "Songti TC", serif; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 1rem; }
+      .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1rem; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+        border-radius: .6rem; border: 1px solid var(--border); background: var(--surface);
+        padding: .55rem 1rem; font-weight: 600; min-height: 2.75rem;
+      }
+      .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .btn.danger { color: var(--danger); border-color: var(--danger); }
+      .btn.small { min-height: 2.25rem; padding: .3rem .7rem; font-size: .9rem; }
+      .field {
+        width: 100%; border-radius: .6rem; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); padding: .6rem .75rem; outline: none;
+      }
+      .field:focus { border-color: var(--accent); }
+      .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+      .muted { color: var(--dim); }
+      .small-text { font-size: .88rem; }
+      .tag {
+        display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--border);
+        border-radius: 999px; padding: .12rem .6rem; font-size: .82rem; background: var(--surface2);
+      }
+      .notice {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: var(--text); color: var(--bg); padding: .7rem 1.1rem; border-radius: .8rem;
+        max-width: min(92vw, 560px); z-index: 50; box-shadow: 0 8px 30px rgba(0,0,0,.3); text-align: center;
+      }
+      /* home */
+      .home-hero {
+        border-radius: 1.2rem; padding: 1.4rem 1.2rem; color: var(--sea-text);
+        background:
+          radial-gradient(ellipse 90% 55% at 85% -10%, rgba(255,214,120,.55), transparent 60%),
+          repeating-linear-gradient(178deg, transparent 0 26px, rgba(255,255,255,.07) 26px 28px),
+          linear-gradient(160deg, var(--sea1), var(--sea2) 70%);
+      }
+      .home-hero h1 { margin: 0 0 .4rem; font-size: 2.1rem; letter-spacing: .35em; }
+      .home-grid { display: grid; gap: 1rem; margin-top: 1rem; }
+      @media (min-width: 820px) { .home-grid { grid-template-columns: 1fr 1fr; } }
+      .count-row { display: flex; gap: .4rem; }
+      .count-btn {
+        flex: 1; border: 1px solid var(--border); border-radius: .6rem; padding: .55rem 0;
+        background: var(--surface2); font-weight: 700; min-height: 2.75rem;
+      }
+      .count-btn.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      label.lbl { display: block; font-weight: 700; margin: .8rem 0 .35rem; }
+      .check-row { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem 0; cursor: pointer; }
+      .check-row input { width: 1.3rem; height: 1.3rem; margin-top: .1rem; flex: none; }
+      /* game layout */
+      .game-grid { display: grid; gap: 1rem; align-items: start; grid-template-areas: "action" "board" "side" "rules"; }
+      .ga-board { grid-area: board; } .ga-action { grid-area: action; }
+      .ga-side { grid-area: side; display: grid; gap: 1rem; } .ga-rules { grid-area: rules; }
+      .ga-rules .rules { margin-top: 0; }
+      @media (min-width: 960px) {
+        .game-grid { grid-template-columns: minmax(0,1.55fr) minmax(320px,1fr);
+          grid-template-areas: "board action" "board side" "rules side"; }
+      }
+      .status-banner .tag { color: var(--text); }
+      .status-banner {
+        border-radius: 1rem; padding: .9rem 1.1rem; color: var(--sea-text); margin-bottom: 1rem;
+        background: linear-gradient(150deg, var(--sea1), var(--sea2));
+      }
+      .status-banner .big { font-size: 1.15rem; font-weight: 800; }
+      .price-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+      .price-cell { border: 1px solid var(--border); border-radius: .7rem; padding: .5rem; text-align: center; background: var(--surface2); }
+      .price-cell .ware-name { font-weight: 800; }
+      .price-cell .price { font-size: 1.35rem; font-weight: 900; }
+      .price-track { display: flex; gap: 2px; margin-top: .3rem; }
+      .price-track span { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }
+      .price-track span.on { background: currentColor; }
+      .lane { margin-top: .9rem; }
+      .lane-head { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-bottom: .35rem; }
+      .ware-chip { color: #fff; font-weight: 800; border-radius: .5rem; padding: .18rem .6rem; }
+      .track {
+        position: relative; height: 52px; border-radius: .7rem; overflow: hidden;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, transparent 1px calc(100%/14)),
+          repeating-linear-gradient(178deg, transparent 0 12px, rgba(255,255,255,.10) 12px 14px),
+          linear-gradient(90deg, var(--sea1), var(--sea2));
+      }
+      .track .danger-zone { position: absolute; top: 0; bottom: 0; right: 0; width: calc(100%/14); background: rgba(200,40,30,.35); }
+      .track .tick { position: absolute; bottom: 2px; transform: translateX(-50%); font-size: .62rem; color: rgba(255,255,255,.85); }
+      .ship-marker {
+        position: absolute; top: 4px; transform: translateX(-50%); transition: left .7s ease;
+        background: var(--wood); color: #fff; border-radius: .45rem; padding: .18rem .5rem;
+        font-weight: 800; font-size: .85rem; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+      }
+      @media (prefers-reduced-motion: reduce) { .ship-marker { transition: none; } }
+      .crew-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+      .slot {
+        display: inline-flex; align-items: center; gap: .35rem; border: 1.5px dashed var(--border);
+        border-radius: 999px; padding: .2rem .65rem; font-size: .88rem; min-height: 2.25rem; background: var(--surface);
+      }
+      button.slot { cursor: pointer; }
+      button.slot.can { border-style: solid; border-color: var(--accent); font-weight: 700; }
+      button.slot.can:hover { background: var(--surface2); }
+      .slot.filled { border-style: solid; }
+      .token {
+        display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem;
+        border-radius: 50%; color: #fff; font-size: .8rem; font-weight: 800; flex: none;
+      }
+      .spots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin-top: .6rem; }
+      .spot-card { border: 1px solid var(--border); border-radius: .8rem; padding: .65rem; background: var(--surface2); text-align: left; width: 100%; }
+      button.spot-card.can { border-color: var(--accent); border-width: 2px; }
+      button.spot-card.can:hover { filter: brightness(1.04); }
+      .spot-card h4 { margin: 0 0 .25rem; font-size: .98rem; }
+      .player-row { display: flex; gap: .6rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--border); }
+      .player-row:last-child { border-bottom: none; }
+      .player-row.turn { background: var(--surface2); border-radius: .6rem; padding-left: .5rem; padding-right: .5rem; }
+      .dot { width: .65rem; height: .65rem; border-radius: 50%; flex: none; display: inline-block; }
+      .dot.online { background: #22a06b; }
+      .dot.away { background: #d99a16; }
+      .dot.offline { background: #c0392b; }
+      .dot.bot { background: #8b93a1; }
+      .log-box { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
+      .log-box .chat { background: var(--surface2); border-radius: .6rem; padding: .35rem .6rem; }
+      .dice-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .5rem 0; }
+      .die {
+        width: 54px; height: 54px; border-radius: .7rem; color: #fff; display: grid;
+        grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 7px; gap: 2px;
+        box-shadow: 0 3px 8px rgba(0,0,0,.3);
+      }
+      .die i { border-radius: 50%; }
+      .die i.pip { background: #fff; }
+      .die-wrap { text-align: center; font-size: .82rem; }
+      .share-chip { display: inline-flex; gap: .3rem; align-items: center; color: #fff; font-weight: 700; border-radius: .5rem; padding: .25rem .6rem; margin: .15rem .15rem 0 0; }
+      .share-chip.enc { opacity: .55; text-decoration: line-through; }
+      table.values { width: 100%; border-collapse: collapse; font-size: .92rem; }
+      table.values th, table.values td { border-bottom: 1px solid var(--border); padding: .4rem .35rem; text-align: left; }
+      details.rules summary { cursor: pointer; font-weight: 800; padding: .4rem 0; min-height: 2.5rem; }
+      .ledger-line { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px dashed var(--border); }
+      .stepper { display: inline-flex; align-items: center; gap: .4rem; }
+      .stepper button { width: 2.5rem; height: 2.5rem; border: 1px solid var(--border); border-radius: .55rem; font-weight: 900; background: var(--surface2); }
+      .load-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--border); }
+      h2.sec { margin: 0 0 .6rem; font-size: 1.05rem; letter-spacing: .12em; }
+      .mt { margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <script>
+      "use strict";
+      /*ENGINE-START*/
+      // ---------------- constants ----------------
+      var WARES = [
+        { id: "nutmeg", name: "豆蔻", color: "#8a5a33", payout: 24, crewCosts: [2, 3, 4] },
+        { id: "silk", name: "絲綢", color: "#2563eb", payout: 30, crewCosts: [3, 4, 5] },
+        { id: "ginseng", name: "人參", color: "#c0392b", payout: 18, crewCosts: [1, 2, 3] },
+        { id: "jade", name: "玉石", color: "#1e8e5a", payout: 36, crewCosts: [3, 4, 5, 5] },
+      ];
+      var WARE = {};
+      WARES.forEach(function (w) { WARE[w.id] = w; });
+      var PRICE_STEPS = [0, 5, 10, 20, 30];
+      var PORT_YARD = [
+        { letter: "A", cost: 4, payout: 6 },
+        { letter: "B", cost: 3, payout: 8 },
+        { letter: "C", cost: 2, payout: 15 },
+      ];
+      var PIRATE_COST = 5;
+      var PILOT_SMALL_COST = 2;
+      var PILOT_LARGE_COST = 5;
+      var INSURANCE_PAY = 10;
+      var LOAN_GET = 12;
+      var LOAN_REPAY = 15;
+      var SEAT_COLORS = ["#c0392b", "#2563eb", "#d99a16", "#1e8e5a", "#7c4dbd"];
+      var BOT_NAMES = ["海鷗", "燈塔", "浪花", "珊瑚", "貝殼"];
+
+      function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+      function makeCode() {
+        var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        var s = "";
+        for (var i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+        return s;
+      }
+      function shuffle(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function emptyShares() { return { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 }; }
+      function seatById(state, id) {
+        return state.seats.filter(function (s) { return s.id === id; })[0] || null;
+      }
+      function seatIdx(state, id) {
+        for (var i = 0; i < state.seats.length; i++) if (state.seats[i].id === id) return i;
+        return -1;
+      }
+      function isBotSeat(seat) { return Boolean(seat && (seat.isBot || seat.botControlled)); }
+      function log(state, text) {
+        state.log.push({ t: text, at: Date.now() });
+        if (state.log.length > 140) state.log = state.log.slice(-140);
+      }
+      function uniqueName(state, wanted) {
+        var base = wanted || "賓客";
+        var name = base, n = 2;
+        while (state.seats.some(function (s) { return s.name === name; })) { name = base + n; n++; }
+        return name;
+      }
+      function makeHumanSeat(name) {
+        return {
+          id: uid(), token: uid() + uid(), name: name, isBot: false, botControlled: false,
+          online: true, connState: "online", lastSeenAt: Date.now(), colorIdx: 0,
+          cash: 30, shares: emptyShares(), encumbered: emptyShares(), passedPlacement: false,
+        };
+      }
+      function makeBotSeat(state) {
+        var used = state.seats.map(function (s) { return s.name; });
+        var name = BOT_NAMES.filter(function (n) { return used.indexOf(n) < 0; })[0] || ("機器人" + state.seats.length);
+        var seat = makeHumanSeat(name);
+        seat.isBot = true; seat.online = false; seat.connState = "bot";
+        return seat;
+      }
+      function newRoomState(code, targetCount) {
+        return {
+          code: code, targetCount: targetCount || 4, phase: "lobby", hostSeatId: null,
+          seats: [], log: [], messages: [], round: 0, gameNo: 0,
+          pirateKickVariant: true,
+          prices: { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 },
+          bankShares: { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 },
+          captainId: null, prevCaptainId: null,
+          auction: null, ships: [], placements: null, placeStage: null,
+          turnSeatId: null, lastDice: null, diceRound: 0,
+          pirateBoard: null, pilot: null, plunder: null, settle: null, finalScores: null,
+          nextBotAt: 0,
+        };
+      }
+      function resetToLobby(state) {
+        state.phase = "lobby"; state.round = 0; state.captainId = null; state.prevCaptainId = null;
+        state.auction = null; state.ships = []; state.placements = null; state.placeStage = null;
+        state.turnSeatId = null; state.lastDice = null; state.pirateBoard = null;
+        state.pilot = null; state.plunder = null; state.settle = null; state.finalScores = null;
+        state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
+        state.bankShares = { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 };
+        state.seats.forEach(function (s) {
+          s.cash = 30; s.shares = emptyShares(); s.encumbered = emptyShares(); s.passedPlacement = false;
+        });
+        log(state, "已回到大廳，可以調整人數或重新開始。");
+      }
+      function workersTotal(state) { return state.seats.length === 3 ? 4 : 3; }
+      function workersUsed(state, seatId) {
+        var n = 0;
+        state.ships.forEach(function (ship) {
+          ship.crew.forEach(function (id) { if (id === seatId) n++; });
+        });
+        if (state.placements) {
+          ["port", "yard"].forEach(function (k) {
+            PORT_YARD.forEach(function (py) { if (state.placements[k][py.letter] === seatId) n++; });
+          });
+          state.placements.pirate.forEach(function (id) { if (id === seatId) n++; });
+          if (state.placements.pilotSmall === seatId) n++;
+          if (state.placements.pilotLarge === seatId) n++;
+          if (state.placements.insurance === seatId) n++;
+        }
+        return n;
+      }
+      function workersLeft(state, seat) { return workersTotal(state) - workersUsed(state, seat.id); }
+      function unencumberedCount(seat) {
+        return WARES.reduce(function (n, w) { return n + seat.shares[w.id]; }, 0);
+      }
+      function encumberedCount(seat) {
+        return WARES.reduce(function (n, w) { return n + seat.encumbered[w.id]; }, 0);
+      }
+      function maxAffordable(seat) { return seat.cash + LOAN_GET * unencumberedCount(seat); }
+      function priceOf(state, wareId) { return PRICE_STEPS[state.prices[wareId]]; }
+      // Pay amount; auto-encumber cheapest shares if cash short. Returns paid (may be
+      // less than amount only when allowShort and even loans cannot cover).
+      function pay(state, seat, amount, allowShort) {
+        if (amount <= 0) return 0;
+        while (seat.cash < amount && unencumberedCount(seat) > 0) {
+          var wareId = WARES.slice().sort(function (a, b) {
+            return priceOf(state, a.id) - priceOf(state, b.id);
+          }).filter(function (w) { return seat.shares[w.id] > 0; })[0].id;
+          seat.shares[wareId]--; seat.encumbered[wareId]++;
+          seat.cash += LOAN_GET;
+          log(state, seat.name + " 以 1 張" + WARE[wareId].name + "股票貸款 " + LOAN_GET + " 元。");
+        }
+        var paid = Math.min(seat.cash, amount);
+        if (paid < amount && !allowShort) throw new Error("現金與可貸款總額不足");
+        seat.cash -= paid;
+        return paid;
+      }
+      function startGame(state) {
+        if (state.seats.length < 3 || state.seats.length > 5) throw new Error("需要 3～5 位玩家才能開始");
+        state.gameNo++;
+        state.round = 1;
+        state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
+        state.captainId = null; state.prevCaptainId = null; state.finalScores = null;
+        state.seats.forEach(function (s, i) {
+          s.colorIdx = i; s.cash = 30; s.shares = emptyShares();
+          s.encumbered = emptyShares(); s.passedPlacement = false;
+        });
+        var pool = [];
+        WARES.forEach(function (w) { for (var i = 0; i < 3; i++) pool.push(w.id); });
+        shuffle(pool);
+        var dealt = emptyShares();
+        state.seats.forEach(function (s) {
+          for (var i = 0; i < 2; i++) { var wid = pool.pop(); s.shares[wid]++; dealt[wid]++; }
+        });
+        state.bankShares = {};
+        WARES.forEach(function (w) { state.bankShares[w.id] = 5 - dealt[w.id]; });
+        log(state, "遊戲開始！每人 30 元、秘密股票 2 張、工人 " + workersTotal(state) + " 名。");
+        startAuction(state, state.hostSeatId);
+      }
+      function startAuction(state, starterId) {
+        state.phase = "auction";
+        state.ships = []; state.placements = null; state.placeStage = null;
+        state.lastDice = null; state.diceRound = 0; state.pirateBoard = null;
+        state.pilot = null; state.plunder = null; state.settle = null;
+        state.seats.forEach(function (s) { s.passedPlacement = false; });
+        state.auction = {
+          starterId: starterId, turnId: starterId, highBid: 0, highBidderId: null, passed: {},
+        };
+        state.turnSeatId = starterId;
+        log(state, "第 " + state.round + " 航程：競標船長，由 " + seatById(state, starterId).name + " 先出價（至少 1 元或 PASS）。");
+      }
+      function auctionNext(state) {
+        var a = state.auction;
+        var active = state.seats.filter(function (s) { return !a.passed[s.id]; });
+        if (active.length === 1 && a.highBidderId === active[0].id) {
+          winAuction(state, active[0], a.highBid);
+          return;
+        }
+        if (active.length === 0) {
+          // Nobody bid: previous captain keeps the office (first round: starter).
+          var keeper = seatById(state, state.prevCaptainId) || seatById(state, a.starterId);
+          log(state, "無人出價，由 " + keeper.name + " 擔任本航程船長（免付競標金）。");
+          winAuction(state, keeper, 0);
+          return;
+        }
+        var idx = seatIdx(state, a.turnId);
+        for (var step = 1; step <= state.seats.length; step++) {
+          var cand = state.seats[(idx + step) % state.seats.length];
+          if (!a.passed[cand.id] && cand.id !== a.highBidderId) {
+            a.turnId = cand.id; state.turnSeatId = cand.id; return;
+          }
+        }
+        // Only the high bidder remains active.
+        winAuction(state, seatById(state, a.highBidderId), a.highBid);
+      }
+      function winAuction(state, winner, amount) {
+        if (amount > 0) pay(state, winner, amount, false);
+        state.prevCaptainId = state.captainId;
+        state.captainId = winner.id;
+        state.auction = null;
+        state.phase = "captainBuy";
+        state.turnSeatId = winner.id;
+        log(state, winner.name + " 成為船長" + (amount > 0 ? "，支付競標金 " + amount + " 元" : "") + "。船長可買 1 張股票（或不買）。");
+      }
+      function captainLoad(state, loads) {
+        // loads: [{ware, start}] exactly 3 distinct wares, starts 0..5 sum 9
+        if (!Array.isArray(loads) || loads.length !== 3) throw new Error("請選擇 3 種貨物裝船");
+        var seen = {}, sum = 0;
+        loads.forEach(function (l) {
+          if (!WARE[l.ware] || seen[l.ware]) throw new Error("貨物選擇不正確");
+          seen[l.ware] = true;
+          if (!Number.isInteger(l.start) || l.start < 0 || l.start > 5) throw new Error("每艘船起始位置須為 0～5");
+          sum += l.start;
+        });
+        if (sum !== 9) throw new Error("3 艘船起始位置合計必須剛好 9 步（目前 " + sum + "）");
+        var order = WARES.map(function (w) { return w.id; });
+        state.ships = loads.slice().sort(function (a, b) {
+          return order.indexOf(a.ware) - order.indexOf(b.ware);
+        }).map(function (l) {
+          return { ware: l.ware, pos: l.start, startPos: l.start, status: "sailing", destLetter: null, crew: [] };
+        });
+        state.placements = {
+          port: { A: null, B: null, C: null }, yard: { A: null, B: null, C: null },
+          pirate: [null, null], pilotSmall: null, pilotLarge: null, insurance: null,
+        };
+        var desc = state.ships.map(function (s) { return WARE[s.ware].name + "船自 " + s.pos + " 出發"; }).join("、");
+        log(state, "船長裝船：" + desc + "。開始派遣工人。");
+        // stage sequence
+        var seq = state.seats.length === 3
+          ? ["place", "place", "roll", "place", "roll", "place", "pilot", "roll"]
+          : ["place", "roll", "place", "roll", "place", "pilot", "roll"];
+        state.placeStage = { seq: seq, idx: 0, placeRound: 0 };
+        beginStage(state);
+      }
+      function placementOrder(state) {
+        var start = seatIdx(state, state.captainId);
+        var out = [];
+        for (var i = 0; i < state.seats.length; i++) out.push(state.seats[(start + i) % state.seats.length]);
+        return out;
+      }
+      function beginStage(state) {
+        var stage = state.placeStage.seq[state.placeStage.idx];
+        if (stage === "place") {
+          state.phase = "place";
+          state.placeStage.placeRound++;
+          state.placeStage.queue = placementOrder(state)
+            .filter(function (s) { return !s.passedPlacement && workersLeft(state, s) > 0; })
+            .map(function (s) { return s.id; });
+          nextPlacer(state);
+        } else if (stage === "roll") {
+          state.phase = "roll";
+          state.turnSeatId = state.captainId;
+          log(state, "第 " + (state.diceRound + 1) + " 次擲骰：請船長 " + seatById(state, state.captainId).name + " 擲骰。");
+        } else if (stage === "pilot") {
+          var small = state.placements.pilotSmall, large = state.placements.pilotLarge;
+          var anySailing = state.ships.some(function (s) { return s.status === "sailing"; });
+          if ((!small && !large) || !anySailing) {
+            log(state, "領航員階段：" + (!anySailing ? "所有船都已入港" : "無人擔任領航員") + "，直接進入第 3 次擲骰。");
+            state.placeStage.idx++;
+            beginStage(state);
+            return;
+          }
+          state.phase = "pilot";
+          state.pilot = { step: small ? "small" : "large" };
+          state.turnSeatId = small || large;
+          log(state, "領航員階段：先由小領航員（±1）移動，再由大領航員（±2）移動。");
+        }
+      }
+      function nextPlacer(state) {
+        var q = state.placeStage.queue;
+        while (q.length) {
+          var seat = seatById(state, q[0]);
+          if (seat && !seat.passedPlacement && workersLeft(state, seat) > 0) {
+            state.turnSeatId = seat.id;
+            return;
+          }
+          q.shift();
+        }
+        state.placeStage.idx++;
+        beginStage(state);
+      }
+      function shipOf(state, wareId) {
+        return state.ships.filter(function (s) { return s.ware === wareId; })[0] || null;
+      }
+      function nextDestLetter(state, status) {
+        var used = state.ships.filter(function (s) { return s.status === status; })
+          .map(function (s) { return s.destLetter; });
+        var letters = ["A", "B", "C"];
+        for (var i = 0; i < letters.length; i++) if (used.indexOf(letters[i]) < 0) return letters[i];
+        return null;
+      }
+      function arrivePort(state, ship, why) {
+        ship.status = "port";
+        ship.destLetter = nextDestLetter(state, "port");
+        ship.pos = 14;
+        log(state, WARE[ship.ware].name + "船" + (why || "進港") + "，停靠港口 " + ship.destLetter + "。");
+      }
+      // All placement spots with availability/cost for a seat.
+      function spotList(state, seat) {
+        var spots = [];
+        state.ships.forEach(function (ship) {
+          var w = WARE[ship.ware];
+          var slotIdx = ship.crew.length;
+          var full = slotIdx >= w.crewCosts.length;
+          spots.push({
+            id: "crew:" + ship.ware, kind: "crew", ware: ship.ware,
+            label: w.name + "船船員", cost: full ? null : w.crewCosts[slotIdx],
+            payout: w.payout, available: ship.status === "sailing" && !full,
+            reason: ship.status !== "sailing" ? "已入港／進修船區" : full ? "船員已滿" : "",
+          });
+        });
+        PORT_YARD.forEach(function (py) {
+          var portTaken = state.ships.some(function (s) { return s.status === "port" && s.destLetter === py.letter; });
+          spots.push({
+            id: "port:" + py.letter, kind: "port", letter: py.letter,
+            label: "港口 " + py.letter, cost: py.cost, payout: py.payout,
+            available: !state.placements.port[py.letter] && !portTaken,
+            reason: state.placements.port[py.letter] ? "已有人" : portTaken ? "已有船停靠" : "",
+          });
+          var yardTaken = state.ships.some(function (s) { return s.status === "yard" && s.destLetter === py.letter; });
+          spots.push({
+            id: "yard:" + py.letter, kind: "yard", letter: py.letter,
+            label: "修船區 " + py.letter, cost: py.cost, payout: py.payout,
+            available: !state.placements.yard[py.letter] && !yardTaken,
+            reason: state.placements.yard[py.letter] ? "已有人" : yardTaken ? "已有船" : "",
+          });
+        });
+        var pirateSlot = state.placements.pirate[0] ? (state.placements.pirate[1] ? -1 : 1) : 0;
+        spots.push({
+          id: "pirate", kind: "pirate", label: pirateSlot === 0 ? "海盜船長（船頭）" : "海盜（船尾）",
+          cost: PIRATE_COST, payout: null, available: pirateSlot >= 0,
+          reason: pirateSlot < 0 ? "海盜已滿" : "",
+        });
+        spots.push({
+          id: "pilotSmall", kind: "pilotSmall", label: "小領航員 ±1", cost: PILOT_SMALL_COST,
+          payout: null, available: !state.placements.pilotSmall,
+          reason: state.placements.pilotSmall ? "已有人" : "",
+        });
+        spots.push({
+          id: "pilotLarge", kind: "pilotLarge", label: "大領航員 ±2", cost: PILOT_LARGE_COST,
+          payout: null, available: !state.placements.pilotLarge,
+          reason: state.placements.pilotLarge ? "已有人" : "",
+        });
+        spots.push({
+          id: "insurance", kind: "insurance", label: "保險公司", cost: 0, payout: INSURANCE_PAY,
+          available: !state.placements.insurance,
+          reason: state.placements.insurance ? "已有人" : "",
+        });
+        // blind passenger eligibility
+        var cheapest = null;
+        spots.forEach(function (sp) {
+          if (sp.available && sp.kind !== "insurance" && sp.cost != null) {
+            if (cheapest == null || sp.cost < cheapest) cheapest = sp.cost;
+          }
+        });
+        var blind = cheapest != null && maxAffordable(seat) < cheapest;
+        spots.forEach(function (sp) {
+          sp.blind = Boolean(blind && sp.kind !== "insurance" && sp.available);
+          sp.affordable = sp.available && (sp.kind === "insurance" || sp.blind || maxAffordable(seat) >= sp.cost);
+        });
+        return { spots: spots, blindEligible: blind, cheapest: cheapest };
+      }
+      function doPlace(state, seat, spotId) {
+        var info = spotList(state, seat);
+        var spot = info.spots.filter(function (s) { return s.id === spotId; })[0];
+        if (!spot || !spot.available) throw new Error("這個地點現在不能派人" + (spot && spot.reason ? "（" + spot.reason + "）" : ""));
+        if (!spot.affordable) throw new Error("現金與可貸款總額不足以派到這裡");
+        if (workersLeft(state, seat) <= 0) throw new Error("你已經沒有工人了");
+        var paidNote = "";
+        if (spot.kind === "insurance") {
+          seat.cash += INSURANCE_PAY;
+          paidNote = "，立刻領取保險費 " + INSURANCE_PAY + " 元";
+        } else if (spot.blind) {
+          paidNote = "（盲人旅客，支付全部現金 " + seat.cash + " 元）";
+          seat.cash = 0;
+        } else if (spot.cost > 0) {
+          pay(state, seat, spot.cost, false);
+          paidNote = "，支付 " + spot.cost + " 元";
+        }
+        if (spot.kind === "crew") shipOf(state, spot.ware).crew.push(seat.id);
+        else if (spot.kind === "port") state.placements.port[spot.letter] = seat.id;
+        else if (spot.kind === "yard") state.placements.yard[spot.letter] = seat.id;
+        else if (spot.kind === "pirate") {
+          if (!state.placements.pirate[0]) state.placements.pirate[0] = seat.id;
+          else state.placements.pirate[1] = seat.id;
+        } else if (spot.kind === "pilotSmall") state.placements.pilotSmall = seat.id;
+        else if (spot.kind === "pilotLarge") state.placements.pilotLarge = seat.id;
+        else if (spot.kind === "insurance") state.placements.insurance = seat.id;
+        log(state, seat.name + " 派工人到「" + spot.label + "」" + paidNote + "。");
+        state.placeStage.queue.shift();
+        nextPlacer(state);
+      }
+      function doRoll(state) {
+        state.diceRound++;
+        var dice = {};
+        state.ships.forEach(function (ship) {
+          if (ship.status !== "sailing") return;
+          var roll = 1 + Math.floor(Math.random() * 6);
+          dice[ship.ware] = roll;
+          ship.pos += roll;
+        });
+        state.lastDice = { round: state.diceRound, dice: dice };
+        var desc = state.ships.filter(function (s) { return dice[s.ware] != null; })
+          .map(function (s) { return WARE[s.ware].name + " " + dice[s.ware] + " 點"; }).join("、");
+        log(state, "第 " + state.diceRound + " 次擲骰：" + desc + "。");
+        state.ships.forEach(function (ship) {
+          if (ship.status === "sailing" && ship.pos > 13) arrivePort(state, ship, "超過 13 入港");
+          else if (ship.status === "sailing") {
+            log(state, WARE[ship.ware].name + "船航行到 " + ship.pos + (ship.pos === 13 ? "（停在 13，海盜虎視眈眈！）" : "") + "。");
+          }
+        });
+        if (state.diceRound === 2) {
+          var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+          var pirates = state.placements.pirate.filter(Boolean);
+          if (at13.length && pirates.length) {
+            state.phase = "pirateBoard";
+            state.pirateBoard = { queue: pirates.slice(), boardedCaptainId: null };
+            state.turnSeatId = pirates[0];
+            log(state, "有船停在 13！海盜可依序偷渡上船，先由海盜船長 " + seatById(state, pirates[0]).name + " 決定。");
+            return;
+          }
+          if (at13.length) log(state, "有船停在 13，但海盜船上無人，平安無事。");
+        }
+        if (state.diceRound === 3) { resolveFinal(state); return; }
+        state.placeStage.idx++;
+        beginStage(state);
+      }
+      function pirateBoardAction(state, seat, wareId, kickSeatId) {
+        var pb = state.pirateBoard;
+        if (!pb || pb.queue[0] !== seat.id) throw new Error("現在不是你偷渡的順序");
+        if (wareId) {
+          var ship = shipOf(state, wareId);
+          if (!ship || ship.status !== "sailing" || ship.pos !== 13) throw new Error("只能偷渡到停在 13 的船");
+          var w = WARE[wareId];
+          var anyVacancy = state.ships.some(function (s) {
+            return s.status === "sailing" && s.pos === 13 && s.crew.length < WARE[s.ware].crewCosts.length;
+          });
+          if (ship.crew.length < w.crewCosts.length) {
+            ship.crew.push(seat.id);
+            log(state, seat.name + " 偷渡上" + w.name + "船，成為船員。");
+          } else if (state.pirateKickVariant && !anyVacancy && kickSeatId) {
+            var ki = ship.crew.indexOf(kickSeatId);
+            if (ki < 0) throw new Error("要踢下水的人不在這艘船上");
+            if (kickSeatId === pb.boardedCaptainId) throw new Error("後上船的海盜不能踢海盜船長");
+            ship.crew[ki] = seat.id;
+            log(state, seat.name + " 把 " + seatById(state, kickSeatId).name + " 踢下水，偷渡上" + w.name + "船（變體規則）！");
+          } else {
+            throw new Error(anyVacancy ? "還有船有空位，必須先上空位，不能踢人" : "這艘船已滿，無法偷渡");
+          }
+          // remove from pirate boat; second pirate shifts up to captain
+          var pi = state.placements.pirate.indexOf(seat.id);
+          if (pi === 0) {
+            pb.boardedCaptainId = seat.id;
+            state.placements.pirate = [state.placements.pirate[1], null];
+          } else if (pi === 1) {
+            state.placements.pirate[1] = null;
+          }
+        } else {
+          log(state, seat.name + " 放棄偷渡，留在海盜船上等待搶劫機會。");
+        }
+        pb.queue.shift();
+        // skip queue entries who already boarded via other slot (same player twice is fine, keep)
+        if (pb.queue.length) {
+          state.turnSeatId = pb.queue[0];
+          log(state, "換 " + seatById(state, pb.queue[0]).name + " 決定是否偷渡。");
+          return;
+        }
+        state.pirateBoard = null;
+        state.placeStage.idx++;
+        beginStage(state);
+      }
+      function pilotAction(state, seat, moves) {
+        var p = state.pilot;
+        if (!p) throw new Error("現在不是領航員階段");
+        var expected = p.step === "small" ? state.placements.pilotSmall : state.placements.pilotLarge;
+        if (expected !== seat.id) throw new Error("現在不是你的領航員行動");
+        moves = Array.isArray(moves) ? moves.filter(function (m) { return m && m.delta; }) : [];
+        var totalAbs = moves.reduce(function (n, m) { return n + Math.abs(m.delta); }, 0);
+        if (p.step === "small" && (moves.length > 1 || totalAbs > 1)) throw new Error("小領航員只能移動 1 艘船 1 步");
+        if (p.step === "large") {
+          if (totalAbs > 2) throw new Error("大領航員最多移動 2 步");
+          if (moves.length > 2) throw new Error("大領航員最多移動 2 艘船");
+          if (moves.length === 2 && moves[0].ware === moves[1].ware) throw new Error("同一艘船請合併成一次移動");
+        }
+        moves.forEach(function (m) {
+          var ship = shipOf(state, m.ware);
+          if (!ship || ship.status !== "sailing") throw new Error("只能移動尚未入港的船");
+          if (ship.pos + m.delta < 0) throw new Error(WARE[m.ware].name + "船不能退到 0 以下");
+        });
+        if (!moves.length) log(state, seat.name + "（" + (p.step === "small" ? "小" : "大") + "領航員）放棄移動。");
+        moves.forEach(function (m) {
+          var ship = shipOf(state, m.ware);
+          ship.pos += m.delta;
+          log(state, seat.name + " 用領航員讓" + WARE[m.ware].name + "船" + (m.delta > 0 ? "前進 " + m.delta : "後退 " + (-m.delta)) + " 步到 " + ship.pos + "。");
+          if (ship.pos > 13) arrivePort(state, ship, "經領航員引導入港");
+          else if (ship.pos === 13) log(state, WARE[m.ware].name + "船停在 13，但領航員移動不受海盜影響。");
+        });
+        if (p.step === "small" && state.placements.pilotLarge &&
+            state.ships.some(function (s) { return s.status === "sailing"; })) {
+          p.step = "large";
+          state.turnSeatId = state.placements.pilotLarge;
+          return;
+        }
+        state.pilot = null;
+        state.placeStage.idx++;
+        beginStage(state);
+      }
+      function resolveFinal(state) {
+        var pirates = state.placements.pirate.filter(Boolean);
+        var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+        var failed = state.ships.filter(function (s) { return s.status === "sailing" && s.pos < 13; });
+        failed.forEach(function (ship) {
+          ship.status = "yard";
+          ship.destLetter = nextDestLetter(state, "yard");
+          log(state, WARE[ship.ware].name + "船未到港，進修船區 " + ship.destLetter + "。");
+        });
+        if (at13.length && !pirates.length) {
+          at13.forEach(function (ship) { arrivePort(state, ship, "停在 13 且無海盜，進港"); });
+          settle(state);
+          return;
+        }
+        if (at13.length && pirates.length) {
+          var total = at13.reduce(function (n, s) { return n + WARE[s.ware].payout; }, 0);
+          var each = Math.floor(total / pirates.length);
+          at13.forEach(function (ship) {
+            log(state, WARE[ship.ware].name + "船停在 13 遭海盜搶劫！船上工人全部空手而回。");
+            ship.crew = [];
+            ship.status = "plundered";
+          });
+          pirates.forEach(function (pid) {
+            seatById(state, pid).cash += each;
+            log(state, "海盜 " + seatById(state, pid).name + " 分得搶劫薪水 " + each + " 元。");
+          });
+          state.phase = "plunderChoice";
+          state.plunder = {
+            queue: at13.map(function (s) { return s.ware; }),
+            captainId: pirates[0], pirateIds: pirates, total: total, each: each,
+          };
+          state.turnSeatId = pirates[0];
+          log(state, "海盜船長 " + seatById(state, pirates[0]).name + " 決定遭搶劫的船開往港口或修船區。");
+          return;
+        }
+        settle(state);
+      }
+      function plunderChoiceAction(state, seat, dest) {
+        var pl = state.plunder;
+        if (!pl || pl.captainId !== seat.id) throw new Error("由海盜船長決定船的去向");
+        if (dest !== "port" && dest !== "yard") throw new Error("請選擇港口或修船區");
+        var wareId = pl.queue[0];
+        var ship = shipOf(state, wareId);
+        ship.status = dest;
+        ship.destLetter = nextDestLetter(state, dest);
+        if (dest === "port") ship.pos = 14;
+        log(state, "海盜船長把" + WARE[wareId].name + "船開往" + (dest === "port" ? "港口 " : "修船區 ") + ship.destLetter + "。");
+        pl.queue.shift();
+        if (pl.queue.length) return;
+        state.plunder = null;
+        settle(state);
+      }
+      function settle(state) {
+        var ledger = {}; // seatId -> [{text, amount}]
+        function add(seatId, text, amount) {
+          if (!ledger[seatId]) ledger[seatId] = [];
+          ledger[seatId].push({ text: text, amount: amount });
+        }
+        // crew profits on port ships
+        state.ships.forEach(function (ship) {
+          if (ship.status !== "port" || !ship.crew.length) return;
+          var each = Math.floor(WARE[ship.ware].payout / ship.crew.length);
+          ship.crew.forEach(function (pid) {
+            seatById(state, pid).cash += each;
+            add(pid, WARE[ship.ware].name + "船船員薪水（總薪水 " + WARE[ship.ware].payout + " 平分）", each);
+          });
+        });
+        // port workers
+        PORT_YARD.forEach(function (py) {
+          var pid = state.placements.port[py.letter];
+          var hasShip = state.ships.some(function (s) { return s.status === "port" && s.destLetter === py.letter; });
+          if (pid && hasShip) {
+            seatById(state, pid).cash += py.payout;
+            add(pid, "港口 " + py.letter + " 搬貨費", py.payout);
+          } else if (pid) add(pid, "港口 " + py.letter + " 無船進港", 0);
+        });
+        // shipyard workers + insurance
+        var insuranceId = state.placements.insurance;
+        var insuranceSeat = insuranceId ? seatById(state, insuranceId) : null;
+        PORT_YARD.forEach(function (py) {
+          var pid = state.placements.yard[py.letter];
+          var hasShip = state.ships.some(function (s) { return s.status === "yard" && s.destLetter === py.letter; });
+          if (!hasShip) {
+            if (pid) add(pid, "修船區 " + py.letter + " 無船進修船區", 0);
+            return;
+          }
+          if (pid && pid !== insuranceId) {
+            seatById(state, pid).cash += py.payout;
+            add(pid, "修船區 " + py.letter + " 修船費" + (insuranceSeat ? "（保險公司支付）" : "（銀行支付）"), py.payout);
+          } else if (pid && pid === insuranceId) {
+            add(pid, "修船區 " + py.letter + " 修船費（自己是保險公司，免付）", 0);
+          }
+          if (insuranceSeat && pid !== insuranceId) {
+            var paid = pay(state, insuranceSeat, py.payout, true);
+            add(insuranceId, "保險理賠修船區 " + py.letter + (pid ? " 給 " + seatById(state, pid).name : " 給銀行") +
+              (paid < py.payout ? "（貸款後仍不足，銀行補 " + (py.payout - paid) + " 元）" : ""), -paid);
+          }
+        });
+        if (insuranceSeat) add(insuranceId, "保險費（派人時已領取）", INSURANCE_PAY);
+        // price rise
+        var rises = [];
+        state.ships.forEach(function (ship) {
+          if (ship.status === "port" && state.prices[ship.ware] < PRICE_STEPS.length - 1) {
+            state.prices[ship.ware]++;
+            rises.push(ship.ware);
+            log(state, WARE[ship.ware].name + "到港，黑市價漲到 " + priceOf(state, ship.ware) + " 元。");
+          }
+        });
+        state.settle = { ledger: ledger, rises: rises };
+        var ended = WARES.some(function (w) { return priceOf(state, w.id) >= 30; });
+        if (ended) {
+          state.phase = "finished";
+          state.turnSeatId = null;
+          state.finalScores = state.seats.map(function (s) {
+            var shareValue = WARES.reduce(function (n, w) { return n + s.shares[w.id] * priceOf(state, w.id); }, 0);
+            var debt = encumberedCount(s) * LOAN_REPAY;
+            return {
+              seatId: s.id, cash: s.cash, shareValue: shareValue, debt: debt,
+              total: s.cash + shareValue - debt,
+              shares: Object.assign({}, s.shares), encumbered: Object.assign({}, s.encumbered),
+            };
+          }).sort(function (a, b) { return b.total - a.total; });
+          log(state, "有貨物黑市價到達 30 元，遊戲結束！冠軍是 " +
+            seatById(state, state.finalScores[0].seatId).name + "（總財富 " + state.finalScores[0].total + " 元）。");
+        } else {
+          state.phase = "settle";
+          state.turnSeatId = state.captainId;
+          log(state, "本航程結算完成。船長或房主可開始下一航程競標。");
+        }
+      }
+      function nextVoyage(state) {
+        state.round++;
+        var starter = state.captainId || state.hostSeatId;
+        startAuction(state, starter);
+      }
+      // ---------------- bots ----------------
+      function botAuction(state, seat) {
+        var a = state.auction;
+        var ownValue = WARES.reduce(function (n, w) {
+          return n + seat.shares[w.id] * (4 + state.prices[w.id] * 2);
+        }, 0);
+        var cap = Math.min(maxAffordable(seat), 3 + Math.floor(ownValue / 2) + Math.floor(Math.random() * 6));
+        var need = a.highBid + 1;
+        if (need <= cap && Math.random() < 0.85) return { action: "bid", args: { amount: need + (Math.random() < 0.25 ? 1 : 0) } };
+        return { action: "passBid", args: {} };
+      }
+      function botBuy(state, seat) {
+        var best = null, bestScore = -1;
+        WARES.forEach(function (w) {
+          if (!state.bankShares[w.id]) return;
+          var cost = Math.max(5, priceOf(state, w.id));
+          if (maxAffordable(seat) < cost) return;
+          var score = seat.shares[w.id] * 10 + state.prices[w.id] * 6 - cost + Math.random() * 8;
+          if (score > bestScore) { bestScore = score; best = w.id; }
+        });
+        if (best && seat.cash > 12 && Math.random() < 0.8) return { action: "buyShare", args: { ware: best } };
+        return { action: "buyShare", args: { ware: null } };
+      }
+      function botLoad(state, seat) {
+        var ranked = WARES.slice().sort(function (a, b) {
+          var sa = seat.shares[a.id] * 10 + state.prices[a.id] * 4 + Math.random() * 6;
+          var sb = seat.shares[b.id] * 10 + state.prices[b.id] * 4 + Math.random() * 6;
+          return sb - sa;
+        }).slice(0, 3);
+        // favor own shares with bigger head starts; total 9, each 0..5
+        var starts = [5, 3, 1];
+        if (Math.random() < 0.4) starts = [4, 3, 2];
+        if (Math.random() < 0.2) starts = [5, 4, 0];
+        return {
+          action: "load",
+          args: { loads: ranked.map(function (w, i) { return { ware: w.id, start: starts[i] }; }) },
+        };
+      }
+      function botPlace(state, seat) {
+        var info = spotList(state, seat);
+        var options = info.spots.filter(function (s) { return s.affordable; });
+        if (!options.length) return { action: "passPlace", args: {} };
+        var scored = options.map(function (sp) {
+          var score = Math.random() * 6;
+          if (sp.kind === "crew") {
+            var ship = shipOf(state, sp.ware);
+            score += ship.pos * 0.9 + seat.shares[sp.ware] * 5 + WARE[sp.ware].payout / Math.max(1, ship.crew.length + 1) / 3 - sp.cost;
+          } else if (sp.kind === "port") score += (sp.letter === "A" ? 7 : sp.letter === "B" ? 4 : 2) - sp.cost;
+          else if (sp.kind === "yard") score += (sp.letter === "A" ? 6 : sp.letter === "B" ? 3.5 : 1.5) - sp.cost;
+          else if (sp.kind === "insurance") score += 5 + Math.random() * 5;
+          else if (sp.kind === "pirate") score += 2 + state.ships.filter(function (s) { return s.pos >= 9 && s.status === "sailing"; }).length * 2;
+          else if (sp.kind === "pilotSmall") score += 3;
+          else if (sp.kind === "pilotLarge") score += 4;
+          if (seat.cash < 8 && sp.cost > 3) score -= 6;
+          return { sp: sp, score: score };
+        }).sort(function (a, b) { return b.score - a.score; });
+        if (scored[0].score < -2 && Math.random() < 0.5) return { action: "passPlace", args: {} };
+        return { action: "place", args: { spotId: scored[0].sp.id } };
+      }
+      function botPirateBoard(state, seat) {
+        var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+        var withVacancy = at13.filter(function (s) { return s.crew.length < WARE[s.ware].crewCosts.length; })
+          .sort(function (a, b) { return WARE[b.ware].payout - WARE[a.ware].payout; });
+        if (withVacancy.length) return { action: "pirateBoard", args: { ware: withVacancy[0].ware } };
+        if (state.pirateKickVariant && at13.length) {
+          var ship = at13.slice().sort(function (a, b) { return WARE[b.ware].payout - WARE[a.ware].payout; })[0];
+          var victim = ship.crew.filter(function (id) { return id !== state.pirateBoard.boardedCaptainId; })[0];
+          if (victim) return { action: "pirateBoard", args: { ware: ship.ware, kickSeatId: victim } };
+        }
+        return { action: "pirateBoard", args: { ware: null } };
+      }
+      function botPilot(state, seat) {
+        var step = state.pilot.step;
+        var sailing = state.ships.filter(function (s) { return s.status === "sailing"; });
+        function interest(ship) {
+          return ship.crew.filter(function (id) { return id === seat.id; }).length * 10 +
+            seat.shares[ship.ware] * 6 + ship.pos;
+        }
+        var ranked = sailing.slice().sort(function (a, b) { return interest(b) - interest(a); });
+        var moves = [];
+        if (ranked.length && interest(ranked[0]) > ranked[0].pos) {
+          moves.push({ ware: ranked[0].ware, delta: step === "small" ? 1 : 2 });
+        } else if (ranked.length) {
+          // hinder the leading ship the bot has no stake in
+          var lead = sailing.slice().sort(function (a, b) { return b.pos - a.pos; })[0];
+          if (lead.pos > 0) moves.push({ ware: lead.ware, delta: step === "small" ? -1 : -2 });
+        }
+        return { action: "pilot", args: { moves: moves } };
+      }
+      function botDecide(state, seat) {
+        switch (state.phase) {
+          case "auction": return botAuction(state, seat);
+          case "captainBuy": return botBuy(state, seat);
+          case "captainLoad": return botLoad(state, seat);
+          case "place": return botPlace(state, seat);
+          case "roll": return { action: "roll", args: {} };
+          case "pirateBoard": return botPirateBoard(state, seat);
+          case "pilot": return botPilot(state, seat);
+          case "plunderChoice": {
+            var wareId = state.plunder.queue[0];
+            var wantPort = seat.shares[wareId] > 0 || Math.random() < 0.5;
+            return { action: "plunderChoice", args: { dest: wantPort ? "port" : "yard" } };
+          }
+          default: return null;
+        }
+      }
+      function advance(state, force) {
+        var guard = 0;
+        while (guard++ < 60) {
+          if (state.phase === "lobby" || state.phase === "finished" || state.phase === "settle") return;
+          var seat = seatById(state, state.turnSeatId);
+          if (!seat || !isBotSeat(seat)) return;
+          if (!force && Date.now() < state.nextBotAt) return;
+          var decision = botDecide(state, seat);
+          if (!decision) return;
+          applyAction(state, seat, decision.action, decision.args);
+          state.nextBotAt = Date.now() + 650;
+          if (!force) return;
+        }
+      }
+      // ---------------- actions ----------------
+      function requireHost(state, seat) {
+        if (seat.id !== state.hostSeatId) throw new Error("只有房主可以這樣做");
+      }
+      function applyAction(state, seat, action, args) {
+        args = args || {};
+        switch (action) {
+          case "chat": {
+            var text = String(args.text || "").trim().slice(0, 200);
+            if (!text) throw new Error("訊息是空的");
+            state.messages.push({ seatId: seat.id, name: seat.name, text: text, at: Date.now() });
+            if (state.messages.length > 80) state.messages = state.messages.slice(-80);
+            return;
+          }
+          case "setTarget": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能改人數");
+            var n = Number(args.count);
+            if (n < 3 || n > 5) throw new Error("人數須為 3～5");
+            state.targetCount = n;
+            return;
+          }
+          case "setVariant": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能改變體規則");
+            state.pirateKickVariant = Boolean(args.kick);
+            log(state, "房主" + (state.pirateKickVariant ? "開啟" : "關閉") + "海盜踢人變體規則。");
+            return;
+          }
+          case "fillBots": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能補機器人");
+            while (state.seats.length < state.targetCount) state.seats.push(makeBotSeat(state));
+            log(state, "已用機器人補滿 " + state.targetCount + " 人。");
+            return;
+          }
+          case "removeBots": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能移除機器人");
+            state.seats = state.seats.filter(function (s) { return !s.isBot; });
+            return;
+          }
+          case "kick": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能踢人，可改用託管");
+            var target = seatById(state, args.seatId);
+            if (!target || target.id === state.hostSeatId) throw new Error("不能踢這位玩家");
+            state.seats = state.seats.filter(function (s) { return s.id !== target.id; });
+            log(state, target.name + " 已被房主移出房間。");
+            return { removedSeatId: target.id };
+          }
+          case "trustee": {
+            requireHost(state, seat);
+            var t2 = seatById(state, args.seatId);
+            if (!t2 || t2.isBot) throw new Error("這位玩家不需要託管");
+            t2.botControlled = Boolean(args.on);
+            log(state, t2.name + (t2.botControlled ? " 已託管給機器人代打。" : " 已取消託管。"));
+            return;
+          }
+          case "start": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局已經開始");
+            if (args.fill) {
+              while (state.seats.length < state.targetCount) state.seats.push(makeBotSeat(state));
+            }
+            startGame(state);
+            return;
+          }
+          case "abort": {
+            requireHost(state, seat);
+            if (state.phase === "lobby") throw new Error("已經在大廳了");
+            resetToLobby(state);
+            return;
+          }
+          case "leave": {
+            if (state.phase !== "lobby" && state.phase !== "finished") {
+              throw new Error("對局進行中不能離開，可請房主將你的座位託管給機器人");
+            }
+            state.seats = state.seats.filter(function (s) { return s.id !== seat.id; });
+            return { leftSeatId: seat.id };
+          }
+          case "bid": {
+            if (state.phase !== "auction" || state.auction.turnId !== seat.id) throw new Error("現在不是你的出價順序");
+            var amount = Math.floor(Number(args.amount));
+            if (!amount || amount < state.auction.highBid + 1) {
+              throw new Error("出價至少要 " + (state.auction.highBid + 1) + " 元");
+            }
+            if (amount > maxAffordable(seat)) {
+              throw new Error("出價不可超過現金加可貸款總額（" + maxAffordable(seat) + " 元）");
+            }
+            state.auction.highBid = amount;
+            state.auction.highBidderId = seat.id;
+            log(state, seat.name + " 出價 " + amount + " 元競標船長。");
+            auctionNext(state);
+            return;
+          }
+          case "passBid": {
+            if (state.phase !== "auction" || state.auction.turnId !== seat.id) throw new Error("現在不是你的出價順序");
+            state.auction.passed[seat.id] = true;
+            log(state, seat.name + " PASS，退出本航程船長競標。");
+            auctionNext(state);
+            return;
+          }
+          case "buyShare": {
+            if (state.phase !== "captainBuy" || state.captainId !== seat.id) throw new Error("只有船長可以買股票");
+            if (args.ware) {
+              if (!WARE[args.ware]) throw new Error("貨物不正確");
+              if (!state.bankShares[args.ware]) throw new Error(WARE[args.ware].name + "股票已經賣完了");
+              var cost = Math.max(5, priceOf(state, args.ware));
+              if (maxAffordable(seat) < cost) throw new Error("現金與可貸款總額不足以買這張股票（" + cost + " 元）");
+              pay(state, seat, cost, false);
+              state.bankShares[args.ware]--;
+              seat.shares[args.ware]++;
+              log(state, "船長 " + seat.name + " 以 " + cost + " 元買進 1 張" + WARE[args.ware].name + "股票。");
+            } else {
+              log(state, "船長 " + seat.name + " 決定不買股票。");
+            }
+            state.phase = "captainLoad";
+            state.turnSeatId = seat.id;
+            return;
+          }
+          case "load": {
+            if (state.phase !== "captainLoad" || state.captainId !== seat.id) throw new Error("只有船長可以決定裝船");
+            captainLoad(state, args.loads);
+            return;
+          }
+          case "place": {
+            if (state.phase !== "place" || state.turnSeatId !== seat.id) throw new Error("現在不是你的派人順序");
+            doPlace(state, seat, String(args.spotId || ""));
+            return;
+          }
+          case "passPlace": {
+            if (state.phase !== "place" || state.turnSeatId !== seat.id) throw new Error("現在不是你的派人順序");
+            seat.passedPlacement = true;
+            log(state, seat.name + " 本航程不再派遣工人。");
+            state.placeStage.queue.shift();
+            nextPlacer(state);
+            return;
+          }
+          case "roll": {
+            if (state.phase !== "roll") throw new Error("現在不是擲骰階段");
+            var captain = seatById(state, state.captainId);
+            var captainAway = captain && !captain.isBot && !captain.botControlled && captain.connState === "offline";
+            if (seat.id !== state.captainId && !(seat.id === state.hostSeatId && captainAway)) {
+              throw new Error("由船長擲骰（船長離線時房主可代擲）");
+            }
+            doRoll(state);
+            return;
+          }
+          case "pirateBoard": {
+            if (state.phase !== "pirateBoard") throw new Error("現在不是海盜偷渡階段");
+            pirateBoardAction(state, seat, args.ware || null, args.kickSeatId || null);
+            return;
+          }
+          case "pilot": {
+            if (state.phase !== "pilot") throw new Error("現在不是領航員階段");
+            pilotAction(state, seat, args.moves);
+            return;
+          }
+          case "plunderChoice": {
+            if (state.phase !== "plunderChoice") throw new Error("現在不是海盜決定船去向的階段");
+            plunderChoiceAction(state, seat, args.dest);
+            return;
+          }
+          case "nextVoyage": {
+            if (state.phase !== "settle") throw new Error("現在不能開始下一航程");
+            if (seat.id !== state.captainId && seat.id !== state.hostSeatId) {
+              throw new Error("由船長或房主開始下一航程");
+            }
+            nextVoyage(state);
+            return;
+          }
+          case "loan": {
+            if (state.phase === "lobby" || state.phase === "finished") throw new Error("現在不能貸款");
+            var lw = args.ware;
+            if (!WARE[lw] || seat.shares[lw] <= 0) throw new Error("你沒有可貸款的" + (WARE[lw] ? WARE[lw].name : "") + "股票");
+            seat.shares[lw]--; seat.encumbered[lw]++; seat.cash += LOAN_GET;
+            log(state, seat.name + " 以 1 張" + WARE[lw].name + "股票貸款 " + LOAN_GET + " 元。");
+            return;
+          }
+          case "redeem": {
+            if (state.phase === "lobby" || state.phase === "finished") throw new Error("現在不能贖回");
+            var rw = args.ware;
+            if (!WARE[rw] || seat.encumbered[rw] <= 0) throw new Error("你沒有貸款中的這類股票");
+            if (seat.cash < LOAN_REPAY) throw new Error("贖回需要現金 " + LOAN_REPAY + " 元");
+            seat.cash -= LOAN_REPAY; seat.encumbered[rw]--; seat.shares[rw]++;
+            log(state, seat.name + " 以 " + LOAN_REPAY + " 元贖回 1 張" + WARE[rw].name + "股票。");
+            return;
+          }
+          default:
+            throw new Error("未知的操作");
+        }
+      }
+      // ---------------- view (private shares only for owner) ----------------
+      function buildView(state, viewer) {
+        var view = {
+          code: state.code, targetCount: state.targetCount, phase: state.phase,
+          hostSeatId: state.hostSeatId, round: state.round, gameNo: state.gameNo,
+          pirateKickVariant: state.pirateKickVariant,
+          prices: Object.assign({}, state.prices),
+          bankShares: Object.assign({}, state.bankShares),
+          captainId: state.captainId, turnSeatId: state.turnSeatId,
+          auction: state.auction ? {
+            turnId: state.auction.turnId, highBid: state.auction.highBid,
+            highBidderId: state.auction.highBidderId,
+            passed: Object.assign({}, state.auction.passed),
+          } : null,
+          ships: state.ships.map(function (s) {
+            return { ware: s.ware, pos: s.pos, startPos: s.startPos, status: s.status, destLetter: s.destLetter, crew: s.crew.slice() };
+          }),
+          placements: state.placements ? JSON.parse(JSON.stringify(state.placements)) : null,
+          placeRound: state.placeStage ? state.placeStage.placeRound : 0,
+          diceRound: state.diceRound, lastDice: state.lastDice,
+          pilotStep: state.pilot ? state.pilot.step : null,
+          plunderQueue: state.plunder ? state.plunder.queue.slice() : null,
+          settle: state.settle, finalScores: state.finalScores,
+          log: state.log.slice(-60), messages: state.messages.slice(-40),
+          workersTotal: state.seats.length ? workersTotal(state) : 3,
+          seats: state.seats.map(function (s) {
+            return {
+              id: s.id, name: s.name, isBot: s.isBot, botControlled: s.botControlled,
+              connState: s.connState, colorIdx: s.colorIdx, cash: s.cash,
+              shareCount: unencumberedCount(s) + encumberedCount(s),
+              encumberedCount: encumberedCount(s),
+              workersLeft: state.phase === "lobby" ? null : workersLeft(state, s),
+              passedPlacement: s.passedPlacement,
+            };
+          }),
+          me: {
+            id: viewer.id, cash: viewer.cash,
+            shares: Object.assign({}, viewer.shares),
+            encumbered: Object.assign({}, viewer.encumbered),
+            maxAffordable: maxAffordable(viewer),
+          },
+        };
+        if (state.phase === "place" && state.turnSeatId === viewer.id) {
+          var info = spotList(state, viewer);
+          view.mySpots = info.spots;
+          view.blindEligible = info.blindEligible;
+        }
+        return view;
+      }
+      /*ENGINE-END*/
+
+      // ---------------- client ----------------
+      var PEER_PREFIX = "manila-public-";
+      var client = {
+        mode: "home", solo: false, state: null, view: null,
+        mySeatId: null, myToken: null, code: "", peer: null,
+        conns: {}, hostConn: null, connStatus: "", intentionalLeave: false,
+        reconnectTries: 0, lastPongAt: 0, connStale: false,
+      };
+      var ui = {
+        name: "", count: 4, joinCode: "", busy: "", homeError: "",
+        kickVariant: true, bidAmount: "", chatText: "", rulesOpen: false,
+        loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
+      };
+      var noticeTimer = null;
+      function setNotice(text) {
+        var el = document.getElementById("overlay");
+        el.innerHTML = text ? '<div class="notice">' + esc(text) + "</div>" : "";
+        if (noticeTimer) clearTimeout(noticeTimer);
+        if (text) noticeTimer = setTimeout(function () { el.innerHTML = ""; }, 5000);
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function seatName(view, id) {
+        var s = view.seats.filter(function (x) { return x.id === id; })[0];
+        return s ? s.name : "？";
+      }
+      function seatOf(view, id) {
+        return view.seats.filter(function (x) { return x.id === id; })[0] || null;
+      }
+      function tokenHtml(view, seatId) {
+        var s = seatOf(view, seatId);
+        if (!s) return "";
+        return '<span class="token" style="background:' + SEAT_COLORS[s.colorIdx % 5] + '">' +
+          esc(s.name.slice(0, 1)) + "</span>";
+      }
+      // host plumbing
+      function hostSeat() { return client.state ? seatById(client.state, client.mySeatId) : null; }
+      function broadcast() {
+        if (client.mode !== "host" || !client.state) return;
+        var me = hostSeat();
+        if (me) client.view = buildView(client.state, me);
+        Object.keys(client.conns).forEach(function (seatId) {
+          var conn = client.conns[seatId];
+          var seat = seatById(client.state, seatId);
+          if (conn && conn.open && seat) {
+            try { conn.send({ kind: "view", view: buildView(client.state, seat) }); } catch (e) {}
+          }
+        });
+        render();
+      }
+      function hostMutate(fn) {
+        var result = fn();
+        advance(client.state);
+        broadcast();
+        return result;
+      }
+      function hostTick() {
+        if (client.mode !== "host" || !client.state) return;
+        if (client.state.phase === "lobby" || client.state.phase === "finished" || client.state.phase === "settle") return;
+        var before = JSON.stringify(client.state);
+        advance(client.state);
+        if (JSON.stringify(client.state) !== before) broadcast();
+      }
+      setInterval(hostTick, 400);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) hostTick(); });
+      window.addEventListener("focus", hostTick);
+      function act(action, args) {
+        if (client.mode === "host") {
+          try {
+            var result = hostMutate(function () {
+              return applyAction(client.state, hostSeat(), action, args);
+            });
+            if (result && result.removedSeatId) kickSeat(result.removedSeatId, "你已被房主移出房間");
+          } catch (e) { setNotice(e.message || "發生錯誤，請再試一次"); }
+        } else if (client.mode === "guest") {
+          if (client.hostConn && client.hostConn.open) {
+            client.hostConn.send({ kind: "act", action: action, args: args || {} });
+          } else setNotice("與房主的連線中斷中，請稍候再試");
+        }
+      }
+      function kickSeat(seatId, message) {
+        var conn = client.conns[seatId];
+        if (conn) {
+          try { conn.send({ kind: "kicked", message: message }); } catch (e) {}
+          setTimeout(function () { try { conn.close(); } catch (e) {} }, 300);
+          delete client.conns[seatId];
+        }
+      }
+      // presence
+      var HEARTBEAT_STALE_MS = 18000;
+      function markSeatOnline(seat) {
+        var was = seat.connState;
+        seat.online = true; seat.connState = "online"; seat.lastSeenAt = Date.now();
+        return Boolean(was && was !== "online");
+      }
+      function markSeatOffline(seat, name) {
+        var was = seat.connState;
+        seat.online = false; seat.connState = name;
+        return was !== name;
+      }
+      setInterval(function () {
+        if (client.mode === "host" && client.state) {
+          var changed = false;
+          client.state.seats.forEach(function (seat) {
+            if (seat.isBot || seat.id === client.state.hostSeatId) return;
+            if (seat.connState === "online" && seat.lastSeenAt && Date.now() - seat.lastSeenAt > HEARTBEAT_STALE_MS) {
+              markSeatOffline(seat, "away"); changed = true;
+            }
+          });
+          if (changed) broadcast();
+        } else if (client.mode === "guest") {
+          if (client.hostConn && client.hostConn.open) {
+            try { client.hostConn.send({ kind: "ping" }); } catch (e) {}
+          }
+          var stale = client.lastPongAt > 0 && Date.now() - client.lastPongAt > HEARTBEAT_STALE_MS;
+          if (stale !== client.connStale) { client.connStale = stale; render(); }
+        }
+      }, 3000);
+      // room lifecycle
+      function cleanName() {
+        var name = ui.name.trim().slice(0, 12);
+        if (!name) { ui.homeError = "請先輸入你的名字"; render(); return null; }
+        ui.homeError = "";
+        return name;
+      }
+      function enterHostRoom(code, targetCount, solo) {
+        var state = newRoomState(code, targetCount);
+        state.pirateKickVariant = ui.kickVariant;
+        var host = makeHumanSeat(ui.name.trim().slice(0, 12));
+        state.seats.push(host);
+        state.hostSeatId = host.id;
+        client.mode = "host"; client.solo = Boolean(solo); client.state = state;
+        client.code = code; client.mySeatId = host.id; client.myToken = host.token;
+        client.conns = {}; ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
+        if (solo) {
+          while (state.seats.length < targetCount) state.seats.push(makeBotSeat(state));
+          startGame(state);
+          advance(state);
+        }
+        client.view = buildView(state, host);
+        render();
+      }
+      function quickSolo() { if (cleanName()) enterHostRoom(makeCode(), ui.count, true); }
+      function createRoom(attempt) {
+        if (!cleanName()) return;
+        attempt = attempt || 0;
+        if (typeof Peer === "undefined") {
+          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理；也可以先用「快速單人測試」。";
+          render(); return;
+        }
+        var code = makeCode();
+        ui.busy = "正在建立公開房間…"; render();
+        var peer = new Peer(PEER_PREFIX + code.toLowerCase());
+        client.peer = peer;
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          try { peer.destroy(); } catch (e) {}
+          ui.busy = "";
+          ui.homeError = "建立房間逾時，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+          render();
+        }, 15000);
+        peer.on("open", function () {
+          if (settled) {
+            if (client.mode === "host" && client.connStatus) { client.connStatus = ""; render(); }
+            return;
+          }
+          settled = true; clearTimeout(timer);
+          enterHostRoom(code, ui.count, false);
+          setNotice("公開房間已建立，房間碼 " + code + "。把這個頁面的連結和房間碼傳給朋友即可加入。");
+        });
+        peer.on("connection", function (conn) { hostOnConnection(conn); });
+        peer.on("disconnected", function () {
+          if (client.mode === "host") {
+            client.connStatus = "與連線服務斷線，嘗試重連中…";
+            try { peer.reconnect(); } catch (e) {}
+            render();
+          }
+        });
+        peer.on("error", function (err) {
+          if (!settled && err && err.type === "unavailable-id" && attempt < 5) {
+            settled = true; clearTimeout(timer);
+            try { peer.destroy(); } catch (e) {}
+            createRoom(attempt + 1);
+            return;
+          }
+          if (!settled) {
+            settled = true; clearTimeout(timer);
+            ui.busy = "";
+            ui.homeError = "建立房間失敗，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+            render();
+          }
+        });
+      }
+      function hostOnConnection(conn) {
+        var boundSeatId = null;
+        conn.on("data", function (data) {
+          if (!data || typeof data !== "object") return;
+          if (data.kind === "join") {
+            var state = client.state;
+            if (!state) { try { conn.send({ kind: "error", message: "房間尚未就緒" }); } catch (e) {} return; }
+            var existing = data.token
+              ? state.seats.filter(function (s) { return s.token && s.token === data.token; })[0]
+              : null;
+            if (existing) {
+              boundSeatId = existing.id;
+              var wasOffline = markSeatOnline(existing);
+              client.conns[existing.id] = conn;
+              conn.send({ kind: "welcome", seatId: existing.id, token: existing.token, view: buildView(state, existing) });
+              if (wasOffline && state.phase !== "lobby" && state.phase !== "finished") {
+                log(state, existing.name + " 已重新連線。");
+              }
+              broadcast();
+              return;
+            }
+            if (state.phase !== "lobby") {
+              conn.send({ kind: "error", message: "對局已經開始，無法加入這個房間" });
+              setTimeout(function () { try { conn.close(); } catch (e) {} }, 300);
+              return;
+            }
+            if (state.seats.length >= 5) {
+              conn.send({ kind: "error", message: "房間已滿（最多 5 人）" });
+              setTimeout(function () { try { conn.close(); } catch (e) {} }, 300);
+              return;
+            }
+            var wanted = String(data.name || "").trim().slice(0, 12) || "賓客";
+            var seat = makeHumanSeat(uniqueName(state, wanted));
+            state.seats.push(seat);
+            boundSeatId = seat.id;
+            client.conns[seat.id] = conn;
+            conn.send({ kind: "welcome", seatId: seat.id, token: seat.token, view: buildView(state, seat) });
+            log(state, seat.name + " 加入房間。");
+            broadcast();
+            return;
+          }
+          if (data.kind === "ping") {
+            if (boundSeatId && client.state) {
+              var pingSeat = seatById(client.state, boundSeatId);
+              if (pingSeat && markSeatOnline(pingSeat)) {
+                if (client.state.phase !== "lobby" && client.state.phase !== "finished") {
+                  log(client.state, pingSeat.name + " 已重新連線。");
+                }
+                broadcast();
+              }
+            }
+            try { conn.send({ kind: "pong" }); } catch (e) {}
+            return;
+          }
+          if (data.kind === "act") {
+            if (!boundSeatId) return;
+            var actor = seatById(client.state, boundSeatId);
+            if (!actor) return;
+            markSeatOnline(actor);
+            try {
+              var result = hostMutate(function () {
+                return applyAction(client.state, actor, String(data.action || ""), data.args || {});
+              });
+              if (result && result.leftSeatId) {
+                try { conn.send({ kind: "left" }); } catch (e) {}
+                delete client.conns[result.leftSeatId];
+                broadcast();
+              }
+            } catch (e) {
+              try { conn.send({ kind: "error", message: e.message || "發生錯誤" }); } catch (err) {}
+            }
+          }
+        });
+        conn.on("close", function () {
+          if (boundSeatId && client.conns[boundSeatId] === conn) {
+            delete client.conns[boundSeatId];
+            var seat = client.state ? seatById(client.state, boundSeatId) : null;
+            if (seat) {
+              var changed = markSeatOffline(seat, "offline");
+              if (changed && client.state.phase !== "lobby" && client.state.phase !== "finished") {
+                log(client.state, seat.name + " 連線中斷（離線）。房主可將其座位託管給機器人，避免對局卡住。");
+              }
+              broadcast();
+            }
+          }
+        });
+        conn.on("error", function () {});
+      }
+      function joinRoom(code, isReconnect) {
+        if (!isReconnect && !cleanName()) return;
+        code = String(code || "").trim().toUpperCase();
+        if (code.length < 4) { ui.homeError = "請輸入房間碼"; render(); return; }
+        if (typeof Peer === "undefined") {
+          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理。"; render(); return;
+        }
+        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.homeError = ""; render(); }
+        var peer = new Peer();
+        client.peer = peer;
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          try { peer.destroy(); } catch (e) {}
+          if (isReconnect) { scheduleReconnect(); return; }
+          ui.busy = "";
+          ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+          render();
+        }, 15000);
+        peer.on("open", function () {
+          var conn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
+          client.hostConn = conn;
+          conn.on("open", function () {
+            conn.send({ kind: "join", name: ui.name.trim().slice(0, 12), token: client.myToken || "" });
+          });
+          conn.on("data", function (data) {
+            if (!data || typeof data !== "object") return;
+            if (data.kind === "welcome") {
+              settled = true; clearTimeout(timer);
+              client.mode = "guest"; client.solo = false; client.code = code;
+              client.mySeatId = data.seatId; client.myToken = data.token;
+              client.view = data.view; client.connStatus = "";
+              client.reconnectTries = 0; client.lastPongAt = Date.now(); client.connStale = false;
+              ui.busy = "";
+              render();
+            } else if (data.kind === "view") {
+              client.view = data.view; client.lastPongAt = Date.now(); client.connStale = false;
+              render();
+            } else if (data.kind === "pong") {
+              client.lastPongAt = Date.now();
+              if (client.connStale) { client.connStale = false; render(); }
+            } else if (data.kind === "error") {
+              if (!settled) {
+                settled = true; clearTimeout(timer);
+                ui.busy = ""; ui.homeError = data.message || "加入失敗";
+                try { peer.destroy(); } catch (e) {}
+                render();
+              } else setNotice(data.message || "發生錯誤");
+            } else if (data.kind === "kicked") {
+              client.intentionalLeave = true;
+              exitToHome(data.message || "你已被移出房間");
+            } else if (data.kind === "roomClosed") {
+              client.intentionalLeave = true;
+              exitToHome(data.message || "房主已關閉房間");
+            } else if (data.kind === "left") {
+              client.intentionalLeave = true;
+              exitToHome("");
+            }
+          });
+          conn.on("close", function () {
+            if (client.intentionalLeave) return;
+            if (!settled) {
+              settled = true; clearTimeout(timer);
+              if (isReconnect) { scheduleReconnect(); return; }
+              ui.busy = "";
+              ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+              render();
+              return;
+            }
+            if (client.mode === "guest") {
+              client.connStatus = "與房主的連線中斷，嘗試重新連線中…";
+              render();
+              scheduleReconnect();
+            }
+          });
+          conn.on("error", function () {});
+        });
+        peer.on("error", function (err) {
+          if (settled) return;
+          if (err && err.type === "peer-unavailable") {
+            settled = true; clearTimeout(timer);
+            try { peer.destroy(); } catch (e) {}
+            if (isReconnect) { scheduleReconnect(); return; }
+            ui.busy = "";
+            ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+            render();
+          }
+        });
+      }
+      function scheduleReconnect() {
+        if (client.intentionalLeave || client.mode !== "guest") return;
+        client.reconnectTries++;
+        if (client.reconnectTries > 6) {
+          client.connStatus = "無法重新連線到房主。房主可能已離開或關閉頁面。";
+          render();
+          return;
+        }
+        setTimeout(function () {
+          if (client.intentionalLeave || client.mode !== "guest") return;
+          joinRoom(client.code, true);
+        }, 2500);
+      }
+      function exitToHome(message) {
+        if (client.peer) { try { client.peer.destroy(); } catch (e) {} }
+        client.mode = "home"; client.solo = false; client.state = null; client.view = null;
+        client.mySeatId = null; client.myToken = null; client.code = "";
+        client.peer = null; client.conns = {}; client.hostConn = null;
+        client.connStatus = ""; client.intentionalLeave = false;
+        client.reconnectTries = 0; client.lastPongAt = 0; client.connStale = false;
+        ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
+        render();
+        if (message) setNotice(message);
+      }
+      function leaveRoom() {
+        if (client.mode === "host") {
+          var guestConns = Object.keys(client.conns)
+            .map(function (id) { return client.conns[id]; })
+            .filter(function (c) { return c && c.open; });
+          guestConns.forEach(function (c) {
+            try { c.send({ kind: "roomClosed", message: "房主已離開，房間關閉" }); } catch (e) {}
+          });
+          if (!guestConns.length) exitToHome("");
+          else setTimeout(function () { exitToHome(""); }, 350);
+          return;
+        }
+        if (client.mode === "guest") {
+          var view = client.view;
+          if (view && view.phase !== "lobby" && view.phase !== "finished") {
+            exitToHome("你已離開畫面；座位保留在房間中，重新加入同一房間碼可回到座位。");
+            return;
+          }
+          act("leave", {});
+          setTimeout(function () { if (client.mode === "guest") exitToHome(""); }, 600);
+        }
+      }
+      // ---------------- rendering ----------------
+      function rulesHtml() {
+        return '<details class="rules panel mt"' + (ui.rulesOpen ? " open" : "") + ' id="rulesBox">' +
+          "<summary>規則與棋盤數值</summary>" +
+          '<p class="small-text">3～5 人，約 60 分鐘。每人起始 30 元、秘密股票 2 張；3 人局每人 4 名工人，4～5 人局 3 名。' +
+          "現金公開；股票種類只有本人看得到（貸款張數公開）。任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元。</p>" +
+          '<p class="small-text"><b>每航程：</b>A 競標船長（出價至少 1 元或 PASS，PASS 後退出；上限為現金＋每張未貸款股票可貸 12 元）。' +
+          "船長可買 1 張股票（依黑市價，低於 5 元以 5 元買），選 3 種貨物裝船，把 9 步分配給 3 艘船（每艘 0～5）。" +
+          "B 派人→擲骰交替 3 次（3 人局第 1 次擲骰前多派一輪）；派人由船長起順時針，放置時立刻付費（保險公司例外），" +
+          "選擇不派人代表本航程不再派人。船超過 13 入港；第 2 次擲骰後停在 13 海盜可偷渡；第 3 次後停在 13 海盜搶劫（無海盜則入港），未到港進修船區。" +
+          "第 3 次派人後領航員先小（±1）後大（±2，可拆給 2 艘各 1 步，可放棄）；領航員讓船停在 13 不受海盜影響。" +
+          "C 結算利潤、取回工人。D 到港貨物漲價 1 格。</p>" +
+          '<table class="values"><tr><th>貨物</th><th>船員格費用（依序）</th><th>入港總薪水</th></tr>' +
+          WARES.map(function (w) {
+            return "<tr><td><span class=\"ware-chip\" style=\"background:" + w.color + "\">" + w.name + "</span></td><td>" +
+              w.crewCosts.join("、") + " 元</td><td>" + w.payout + " 元（船員平分）</td></tr>";
+          }).join("") + "</table>" +
+          '<table class="values mt"><tr><th>地點</th><th>費用</th><th>收益</th></tr>' +
+          "<tr><td>港口 A／B／C</td><td>4／3／2 元</td><td>該格有船時 6／8／15 元</td></tr>" +
+          "<tr><td>修船區 A／B／C</td><td>4／3／2 元</td><td>該格有船時 6／8／15 元（由保險公司支付）</td></tr>" +
+          "<tr><td>海盜（船頭／船尾）</td><td>各 5 元</td><td>搶劫時平分被搶船總薪水</td></tr>" +
+          "<tr><td>小領航員 ±1／大領航員 ±2</td><td>2／5 元</td><td>移動未入港的船</td></tr>" +
+          "<tr><td>保險公司</td><td>免費，立刻領 10 元</td><td>有船進修船區時支付修船費（無工人時付給銀行）</td></tr></table>" +
+          '<p class="small-text"><b>貸款：</b>隨時可用股票貸款，每張得 12 元；贖回每張付 15 元。付款現金不足時系統會自動貸款（先押黑市價最低的股票），也可自行在「我的資產」先貸款／贖回。</p>' +
+          '<p class="small-text"><b>盲人旅客：</b>現金加可貸款總額不足以派到最便宜地點時，可支付全部現金，以盲人旅客身分派到任何可放地點（保險公司除外）。</p>' +
+          '<p class="small-text"><b>海盜踢人變體（房主可開關，預設開啟）：</b>停在 13 的船都滿員時，海盜可踢一人下水自己上船；有空位時須先上空位；兩位海盜都上船時，後上者不能踢海盜船長。海盜頭先選。</p>' +
+          "</details>";
+      }
+      function countRowHtml(current, attr) {
+        return '<div class="count-row">' + [3, 4, 5].map(function (n) {
+          return '<button type="button" class="count-btn' + (current === n ? " on" : "") +
+            '" data-act="' + attr + '" data-n="' + n + '">' + n + " 人</button>";
+        }).join("") + "</div>";
+      }
+      function renderHome() {
+        var h = '<div class="wrap">' +
+          '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
+          "<p style=\"margin:0\">1821 年的走私港灣：競標船長、裝船出航、派遣工人押注航程，" +
+          "小心停在 13 的海盜。3～5 人多人連線，朋友不用帳號，輸入房間碼就能加入。</p></div>" +
+          (ui.homeError ? '<p class="panel mt" style="color:var(--danger)">' + esc(ui.homeError) + "</p>" : "") +
+          (ui.busy ? '<p class="panel mt">' + esc(ui.busy) + "</p>" : "") +
+          '<div class="home-grid">' +
+          '<section class="panel"><h2 class="sec serif">開房間／單人測試</h2>' +
+          '<label class="lbl" for="nameInput">你的名字</label>' +
+          '<input id="nameInput" class="field" maxlength="12" placeholder="例如：阿銘" value="' + esc(ui.name) + '">' +
+          '<label class="lbl">玩家人數（3 人局每人 4 名工人）</label>' + countRowHtml(ui.count, "homeCount") +
+          '<label class="check-row"><input type="checkbox" id="kickVariant"' + (ui.kickVariant ? " checked" : "") + ">" +
+          "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
+          '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間</button>' +
+          '<button class="btn" data-act="quickSolo">快速單人測試（機器人補位）</button></div>' +
+          '<p class="muted small-text">公開房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
+          '<section class="panel"><h2 class="sec serif">加入朋友的房間</h2>' +
+          '<label class="lbl" for="joinNameInput">你的名字</label>' +
+          '<input id="joinNameInput" class="field" maxlength="12" placeholder="例如：阿珍" value="' + esc(ui.name) + '">' +
+          '<label class="lbl" for="joinCodeInput">房間碼</label>' +
+          '<input id="joinCodeInput" class="field" maxlength="6" placeholder="6 碼英數字" style="text-transform:uppercase" value="' + esc(ui.joinCode) + '">' +
+          '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間</button></div>' +
+          '<p class="muted small-text">不用註冊帳號。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
+          "</div>" + rulesHtml() + "</div>";
+        document.getElementById("app").innerHTML = h;
+        bindHomeInputs();
+      }
+      function bindHomeInputs() {
+        ["nameInput", "joinNameInput"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener("input", function () {
+            ui.name = el.value;
+            var other = document.getElementById(id === "nameInput" ? "joinNameInput" : "nameInput");
+            if (other && other.value !== el.value) other.value = el.value;
+          });
+        });
+        var jc = document.getElementById("joinCodeInput");
+        if (jc) jc.addEventListener("input", function () { ui.joinCode = jc.value.toUpperCase(); });
+        var kv = document.getElementById("kickVariant");
+        if (kv) kv.addEventListener("change", function () { ui.kickVariant = kv.checked; });
+        var rb = document.getElementById("rulesBox");
+        if (rb) rb.addEventListener("toggle", function () { ui.rulesOpen = rb.open; });
+      }
+      function connLabel(s) {
+        if (s.isBot) return ["bot", "機器人"];
+        if (s.botControlled) return ["bot", "託管中"];
+        if (s.connState === "online") return ["online", "連線中"];
+        if (s.connState === "away") return ["away", "未回應"];
+        return ["offline", "離線"];
+      }
+      function playersHtml(view) {
+        var isHost = client.mode === "host";
+        return '<section class="panel"><h2 class="sec serif">玩家</h2>' + view.seats.map(function (s) {
+          var cl = connLabel(s);
+          var tags = "";
+          if (s.id === view.hostSeatId) tags += ' <span class="tag">房主</span>';
+          if (s.id === view.captainId) tags += ' <span class="tag">船長</span>';
+          if (s.id === client.mySeatId) tags += ' <span class="tag">你</span>';
+          if (view.phase === "auction" && view.auction && view.auction.passed[s.id]) tags += ' <span class="tag">已 PASS</span>';
+          var controls = "";
+          if (isHost && s.id !== view.hostSeatId && !s.isBot) {
+            if (view.phase === "lobby") {
+              controls = '<button class="btn small danger" data-act="kick" data-seat="' + s.id + '">移出</button>';
+            } else if (view.phase !== "finished") {
+              controls = '<button class="btn small" data-act="trustee" data-seat="' + s.id + '" data-on="' + (s.botControlled ? "0" : "1") + '">' +
+                (s.botControlled ? "取消託管" : "託管給機器人") + "</button>";
+            }
+          }
+          if (isHost && s.isBot && view.phase === "lobby") {
+            controls = '<button class="btn small danger" data-act="kick" data-seat="' + s.id + '">移除</button>';
+          }
+          return '<div class="player-row' + (view.turnSeatId === s.id && view.phase !== "lobby" ? " turn" : "") + '">' +
+            tokenHtml(view, s.id) +
+            '<div style="flex:1;min-width:0"><b>' + esc(s.name) + "</b>" + tags + "<br>" +
+            '<span class="dot ' + cl[0] + '"></span> <span class="small-text muted">' + cl[1] + "</span>" +
+            (view.phase !== "lobby"
+              ? ' <span class="small-text">現金 ' + s.cash + " 元・股票 " + s.shareCount + " 張" +
+                (s.encumberedCount ? "（貸款中 " + s.encumberedCount + "）" : "") +
+                "・剩餘工人 " + s.workersLeft + "</span>"
+              : "") +
+            "</div>" + controls + "</div>";
+        }).join("") + "</section>";
+      }
+      function priceHtml(view) {
+        return '<div class="price-table">' + WARES.map(function (w) {
+          var idx = view.prices[w.id];
+          var track = PRICE_STEPS.map(function (_, i) {
+            return '<span class="' + (i <= idx ? "on" : "") + '"></span>';
+          }).join("");
+          return '<div class="price-cell" style="color:' + w.color + '">' +
+            '<div class="ware-name">' + w.name + '</div><div class="price">' + PRICE_STEPS[idx] + "</div>" +
+            '<div class="price-track">' + track + "</div>" +
+            '<div class="small-text muted">銀行剩 ' + view.bankShares[w.id] + " 張</div></div>";
+        }).join("") + "</div>" +
+        '<p class="muted small-text" style="margin:.4rem 0 0">黑市價格表 0 → 5 → 10 → 20 → 30；任一貨物到 30 遊戲結束。</p>';
+      }
+      function dieHtml(wareId, value) {
+        var pips = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+        var cells = "";
+        for (var i = 0; i < 9; i++) cells += '<i class="' + (pips[value].indexOf(i) >= 0 ? "pip" : "") + '"></i>';
+        return '<div class="die-wrap"><div class="die" style="background:' + WARE[wareId].color + '">' + cells +
+          "</div>" + WARE[wareId].name + " " + value + " 點</div>";
+      }
+      function boardHtml(view) {
+        var h = '<section class="panel"><h2 class="sec serif">黑市價格</h2>' + priceHtml(view);
+        if (view.lastDice) {
+          h += '<h2 class="sec serif mt">第 ' + view.lastDice.round + ' 次擲骰結果</h2><div class="dice-row">' +
+            Object.keys(view.lastDice.dice).map(function (wid) { return dieHtml(wid, view.lastDice.dice[wid]); }).join("") + "</div>";
+        }
+        if (view.ships.length) {
+          h += '<h2 class="sec serif mt">航道（0～13，超過 13 入港）</h2>';
+          var mySpotByWare = {};
+          (view.mySpots || []).forEach(function (sp) { if (sp.kind === "crew") mySpotByWare[sp.ware] = sp; });
+          h += view.ships.map(function (ship) {
+            var w = WARE[ship.ware];
+            var pct = Math.min(13, Math.max(0, ship.pos)) / 13 * 92 + 4;
+            var statusText = ship.status === "port" ? "港口 " + ship.destLetter
+              : ship.status === "yard" ? "修船區 " + ship.destLetter
+              : ship.status === "plundered" ? "遭搶劫" : "航程 " + ship.pos;
+            var ticks = "";
+            for (var i = 0; i <= 13; i++) {
+              ticks += '<span class="tick" style="left:' + (i / 13 * 92 + 4) + '%">' + i + "</span>";
+            }
+            var crewSlots = w.crewCosts.map(function (cost, i) {
+              var occupant = ship.crew[i];
+              if (occupant) {
+                return '<span class="slot filled">' + tokenHtml(view, occupant) + esc(seatName(view, occupant)) + "</span>";
+              }
+              var sp = mySpotByWare[ship.ware];
+              var isNext = i === ship.crew.length;
+              if (sp && sp.affordable && isNext && view.turnSeatId === client.mySeatId) {
+                return '<button class="slot can" data-act="place" data-spot="crew:' + ship.ware + '">派船員 ' +
+                  (sp.blind ? "（盲人旅客）" : cost + " 元") + "</button>";
+              }
+              return '<span class="slot">船員格 ' + cost + " 元</span>";
+            }).join("");
+            return '<div class="lane"><div class="lane-head">' +
+              '<span class="ware-chip" style="background:' + w.color + '">' + w.name + "船</span>" +
+              '<span class="tag">' + statusText + '</span>' +
+              '<span class="tag">總薪水 ' + w.payout + " 元</span>" +
+              (ship.crew.length ? '<span class="tag">入港每人 ' + Math.floor(w.payout / ship.crew.length) + " 元</span>" : "") +
+              '</div><div class="track"><div class="danger-zone"></div>' + ticks +
+              '<div class="ship-marker" style="left:' + pct + '%">' + w.name + " " +
+              (ship.status === "sailing" ? ship.pos : statusText) + "</div></div>" +
+              '<div class="crew-row">' + crewSlots + "</div></div>";
+          }).join("");
+        }
+        if (view.placements) h += spotsHtml(view);
+        h += "</section>";
+        return h;
+      }
+      function spotCard(view, title, desc, occupantId, spot) {
+        var inner = "<h4>" + esc(title) + "</h4><div class=\"small-text muted\">" + esc(desc) + "</div>" +
+          (occupantId ? '<div class="row" style="margin-top:.35rem">' + tokenHtml(view, occupantId) + "<b>" + esc(seatName(view, occupantId)) + "</b></div>" : "");
+        if (spot && spot.affordable && view.turnSeatId === client.mySeatId) {
+          return '<button class="spot-card can" data-act="place" data-spot="' + spot.id + '">' + inner +
+            '<div style="margin-top:.35rem;font-weight:800">派工人到這裡' +
+            (spot.kind === "insurance" ? "（領 10 元）" : spot.blind ? "（盲人旅客）" : "（付 " + spot.cost + " 元）") +
+            "</div></button>";
+        }
+        return '<div class="spot-card">' + inner + "</div>";
+      }
+      function spotsHtml(view) {
+        var p = view.placements;
+        var mySpots = {};
+        (view.mySpots || []).forEach(function (sp) { mySpots[sp.id] = sp; });
+        var cards = [];
+        PORT_YARD.forEach(function (py) {
+          var portShip = view.ships.filter(function (s) { return s.status === "port" && s.destLetter === py.letter; })[0];
+          cards.push(spotCard(view, "港口 " + py.letter,
+            "付 " + py.cost + " 元・有船得 " + py.payout + " 元" + (portShip ? "・已停" + WARE[portShip.ware].name + "船" : ""),
+            p.port[py.letter], mySpots["port:" + py.letter]));
+        });
+        PORT_YARD.forEach(function (py) {
+          var yardShip = view.ships.filter(function (s) { return s.status === "yard" && s.destLetter === py.letter; })[0];
+          cards.push(spotCard(view, "修船區 " + py.letter,
+            "付 " + py.cost + " 元・有船得 " + py.payout + " 元" + (yardShip ? "・已停" + WARE[yardShip.ware].name + "船" : ""),
+            p.yard[py.letter], mySpots["yard:" + py.letter]));
+        });
+        var pirateNext = p.pirate[0] ? 1 : 0;
+        cards.push(spotCard(view, "海盜船長（船頭）", "付 " + PIRATE_COST + " 元・偷渡／搶劫先選", p.pirate[0], pirateNext === 0 ? mySpots.pirate : null));
+        cards.push(spotCard(view, "海盜（船尾）", "付 " + PIRATE_COST + " 元・第二順位", p.pirate[1], pirateNext === 1 ? mySpots.pirate : null));
+        cards.push(spotCard(view, "小領航員 ±1", "付 " + PILOT_SMALL_COST + " 元・第 3 次擲骰前移動 1 艘船 1 步", p.pilotSmall, mySpots.pilotSmall));
+        cards.push(spotCard(view, "大領航員 ±2", "付 " + PILOT_LARGE_COST + " 元・移動 1 艘 2 步或 2 艘各 1 步", p.pilotLarge, mySpots.pilotLarge));
+        cards.push(spotCard(view, "保險公司", "立刻領 " + INSURANCE_PAY + " 元・修船費由你支付", p.insurance, mySpots.insurance));
+        return '<h2 class="sec serif mt">派人地點</h2><div class="spots-grid">' + cards.join("") + "</div>";
+      }
+      function myAssetsHtml(view) {
+        if (view.phase === "lobby") return "";
+        var me = view.me;
+        var chips = WARES.map(function (w) {
+          var out = "";
+          if (me.shares[w.id]) out += '<span class="share-chip" style="background:' + w.color + '">' + w.name + " ×" + me.shares[w.id] + "</span>";
+          if (me.encumbered[w.id]) out += '<span class="share-chip enc" style="background:' + w.color + '">' + w.name + " 貸款中 ×" + me.encumbered[w.id] + "</span>";
+          return out;
+        }).join("");
+        var canTransact = view.phase !== "finished";
+        var loanBtns = WARES.filter(function (w) { return me.shares[w.id] > 0; }).map(function (w) {
+          return '<button class="btn small" data-act="loan" data-ware="' + w.id + '">押' + w.name + "貸 12 元</button>";
+        }).join("");
+        var redeemBtns = WARES.filter(function (w) { return me.encumbered[w.id] > 0; }).map(function (w) {
+          return '<button class="btn small" data-act="redeem" data-ware="' + w.id + '"' +
+            (me.cash < LOAN_REPAY ? " disabled" : "") + ">付 15 元贖回" + w.name + "</button>";
+        }).join("");
+        return '<section class="panel"><h2 class="sec serif">我的資產（只有你看得到股票種類）</h2>' +
+          "<p style=\"margin:.2rem 0\">現金 <b>" + me.cash + " 元</b>・現金加可貸款上限 <b>" + me.maxAffordable + " 元</b></p>" +
+          "<div>" + (chips || '<span class="muted">沒有股票</span>') + "</div>" +
+          (canTransact && (loanBtns || redeemBtns)
+            ? '<div class="row mt">' + loanBtns + redeemBtns + "</div>" +
+              '<p class="muted small-text">貸款每張得 12 元，贖回每張付 15 元；付款不足時系統也會自動貸款。</p>'
+            : "") +
+          "</section>";
+      }
+      function ledgerHtml(view) {
+        if (!view.settle) return "";
+        var mine = view.settle.ledger[client.mySeatId] || [];
+        var all = view.seats.map(function (s) {
+          var lines = view.settle.ledger[s.id] || [];
+          var total = lines.reduce(function (n, l) { return n + l.amount; }, 0);
+          return { seat: s, lines: lines, total: total };
+        });
+        return '<section class="panel"><h2 class="sec serif">本航程結算</h2>' +
+          (mine.length ? mine.map(function (l) {
+            return '<div class="ledger-line"><span>' + esc(l.text) + "</span><b>" +
+              (l.amount > 0 ? "+" : "") + l.amount + " 元</b></div>";
+          }).join("") : '<p class="muted">你這航程沒有結算收入。</p>') +
+          '<p class="small-text muted mt">全員結算淨額（不含派人時已付費用與保險費領取時點）：' +
+          all.map(function (a) { return esc(a.seat.name) + " " + (a.total >= 0 ? "+" : "") + a.total; }).join("、") + "</p></section>";
+      }
+      function actionHtml(view) {
+        var meId = client.mySeatId;
+        var myTurn = view.turnSeatId === meId;
+        var h = '<section class="panel"><h2 class="sec serif">行動</h2>';
+        if (view.phase === "lobby") {
+          var isHost = client.mode === "host";
+          h += "<p>房間碼 <b style=\"font-size:1.3rem;letter-spacing:.2em\">" + esc(view.code) + "</b></p>" +
+            "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入。對局時房主請保持頁面開啟。</p>" +
+            "<p>目前 " + view.seats.length + " 人，目標 " + view.targetCount + " 人（3～5 人可開始）。" +
+            "海盜踢人變體：" + (view.pirateKickVariant ? "<b>開啟</b>" : "<b>關閉</b>") + "。</p>";
+          if (isHost) {
+            h += '<label class="lbl">目標人數</label>' + countRowHtml(view.targetCount, "lobbyCount") +
+              '<label class="check-row"><input type="checkbox" id="lobbyKickVariant"' + (view.pirateKickVariant ? " checked" : "") + ">" +
+              "<span><b>海盜踢人變體</b>（船滿時可踢一人下水）</span></label>" +
+              '<div class="row mt"><button class="btn" data-act="fillBots">機器人補滿</button>' +
+              '<button class="btn" data-act="removeBots">移除機器人</button></div>' +
+              '<div class="row mt"><button class="btn primary" data-act="startFill">開始遊戲（不足自動補機器人）</button>' +
+              '<button class="btn" data-act="startNoFill"' + (view.seats.length < 3 ? " disabled" : "") + ">只用真人開始</button></div>";
+          } else {
+            h += '<p class="muted">等待房主開始遊戲…</p>';
+          }
+        } else if (view.phase === "auction") {
+          var a = view.auction;
+          h += "<p>競標船長：目前最高價 <b>" + (a.highBid ? a.highBid + " 元（" + esc(seatName(view, a.highBidderId)) + "）" : "尚無人出價") +
+            "</b>，輪到 <b>" + esc(seatName(view, a.turnId)) + "</b>。</p>";
+          if (myTurn) {
+            var minBid = a.highBid + 1;
+            h += '<label class="lbl" for="bidInput">你的出價（至少 ' + minBid + " 元，上限 " + view.me.maxAffordable + ' 元）</label>' +
+              '<div class="row"><input id="bidInput" class="field" type="number" min="' + minBid + '" max="' + view.me.maxAffordable +
+              '" style="max-width:160px" value="' + esc(ui.bidAmount || String(minBid)) + '">' +
+              '<button class="btn primary" data-act="bid">出價</button>' +
+              '<button class="btn" data-act="bidPlus1">出 ' + minBid + " 元</button>" +
+              '<button class="btn danger" data-act="passBid">PASS 退出競標</button></div>' +
+              '<p class="muted small-text">現金不足時，得標付款會自動以股票貸款補足。</p>';
+          }
+        } else if (view.phase === "captainBuy") {
+          h += "<p>船長 <b>" + esc(seatName(view, view.captainId)) + "</b> 可買 1 張股票（依黑市價，低於 5 元以 5 元買）或不買。</p>";
+          if (myTurn) {
+            h += '<div class="row">' + WARES.map(function (w) {
+              var cost = Math.max(5, PRICE_STEPS[view.prices[w.id]]);
+              var dis = !view.bankShares[w.id] || view.me.maxAffordable < cost;
+              return '<button class="btn" data-act="buyShare" data-ware="' + w.id + '"' + (dis ? " disabled" : "") + ">" +
+                w.name + " " + cost + " 元（剩 " + view.bankShares[w.id] + "）</button>";
+            }).join("") + '<button class="btn" data-act="buyShare" data-ware="">不買</button></div>';
+          }
+        } else if (view.phase === "captainLoad") {
+          h += "<p>船長 <b>" + esc(seatName(view, view.captainId)) + "</b> 選 3 種貨物裝船，並把 9 步分配給 3 艘船（每艘 0～5，合計剛好 9）。</p>";
+          if (myTurn) {
+            var key = view.gameNo + "-" + view.round;
+            if (ui.loadRoundKey !== key) {
+              ui.loadRoundKey = key;
+              ui.loadSel = { nutmeg: 3, silk: 3, ginseng: 3 };
+            }
+            var chosen = Object.keys(ui.loadSel);
+            var sum = chosen.reduce(function (n, wid) { return n + ui.loadSel[wid]; }, 0);
+            h += WARES.map(function (w) {
+              var on = ui.loadSel[w.id] != null;
+              return '<div class="load-row"><label class="check-row" style="padding:0;flex:1">' +
+                '<input type="checkbox" data-load-ware="' + w.id + '"' + (on ? " checked" : "") + ">" +
+                '<span><span class="ware-chip" style="background:' + w.color + '">' + w.name + "</span> " +
+                '<span class="small-text muted">黑市 ' + PRICE_STEPS[view.prices[w.id]] + " 元・總薪水 " + w.payout + "・你持有 " + view.me.shares[w.id] + " 張</span></span></label>" +
+                (on ? '<span class="stepper"><button data-act="loadStep" data-ware="' + w.id + '" data-d="-1" aria-label="減少">−</button>' +
+                  "<b>起始 " + ui.loadSel[w.id] + '</b><button data-act="loadStep" data-ware="' + w.id + '" data-d="1" aria-label="增加">＋</button></span>' : "") +
+                "</div>";
+            }).join("") +
+              "<p>已選 " + chosen.length + " 種，起始合計 <b>" + sum + " / 9</b> 步。</p>" +
+              '<button class="btn primary" data-act="load" ' + (chosen.length === 3 && sum === 9 ? "" : "disabled") + ">裝船出航</button>";
+          }
+        } else if (view.phase === "place") {
+          h += "<p>第 " + view.placeRound + " 次派人：輪到 <b>" + esc(seatName(view, view.turnSeatId)) + "</b> 派 1 名工人" +
+            (myTurn ? "。點下方航道或派人地點的按鈕放置，放置時立刻付費。" : "。") + "</p>";
+          if (myTurn) {
+            if (view.blindEligible) {
+              h += '<p style="color:var(--brass)"><b>盲人旅客：</b>你的現金加可貸款總額不足以派到最便宜地點，可支付全部現金派到任何地點（保險公司除外）。</p>';
+            }
+            h += '<button class="btn danger" data-act="passPlace">不派人（本航程不再派人）</button>';
+          }
+        } else if (view.phase === "roll") {
+          h += "<p>第 " + (view.diceRound + 1) + " 次擲骰，由船長 <b>" + esc(seatName(view, view.captainId)) + "</b> 擲骰移動平底船。</p>";
+          var captainSeat = seatOf(view, view.captainId);
+          var canRoll = myTurn || (client.mode === "host" && captainSeat && captainSeat.connState === "offline" && !captainSeat.isBot);
+          if (canRoll) h += '<button class="btn primary" data-act="roll">擲骰</button>';
+        } else if (view.phase === "pirateBoard") {
+          h += "<p>有船停在 13！海盜依序偷渡，先由 <b>" + esc(seatName(view, view.turnSeatId)) + "</b> 決定。" +
+            (view.pirateKickVariant ? "船都滿員時可踢一人下水（變體開啟）。" : "沒空位不能偷渡（變體關閉）。") + "</p>";
+          if (myTurn) {
+            var at13 = view.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+            var anyVacancy = at13.some(function (s) { return s.crew.length < WARE[s.ware].crewCosts.length; });
+            h += '<div class="row">' + at13.map(function (s) {
+              var full = s.crew.length >= WARE[s.ware].crewCosts.length;
+              if (!full) {
+                return '<button class="btn primary" data-act="pirateBoard" data-ware="' + s.ware + '">偷渡上' + WARE[s.ware].name + "船（總薪水 " + WARE[s.ware].payout + "）</button>";
+              }
+              if (view.pirateKickVariant && !anyVacancy) {
+                return s.crew.map(function (cid) {
+                  return '<button class="btn" data-act="pirateKick" data-ware="' + s.ware + '" data-kick="' + cid + '">踢 ' +
+                    esc(seatName(view, cid)) + " 下水，上" + WARE[s.ware].name + "船</button>";
+                }).join("");
+              }
+              return '<span class="tag">' + WARE[s.ware].name + "船已滿</span>";
+            }).join("") +
+              '<button class="btn" data-act="pirateBoard" data-ware="">放棄偷渡，留待搶劫</button></div>';
+          }
+        } else if (view.phase === "pilot") {
+          var isSmall = view.pilotStep === "small";
+          h += "<p>" + (isSmall ? "小領航員（±1）" : "大領航員（±2）") + " <b>" + esc(seatName(view, view.turnSeatId)) +
+            "</b> 移動未入港的船" + (isSmall ? " 1 步" : "：1 艘 2 步或 2 艘各 1 步") + "，可放棄。停在 13 不受海盜影響。</p>";
+          if (myTurn) {
+            var sailing = view.ships.filter(function (s) { return s.status === "sailing"; });
+            h += sailing.map(function (s) {
+              var deltas = isSmall ? [-1, 1] : [-2, -1, 1, 2];
+              return '<div class="load-row"><span><span class="ware-chip" style="background:' + WARE[s.ware].color + '">' +
+                WARE[s.ware].name + "船</span> 航程 " + s.pos + "</span><span class=\"row\">" +
+                deltas.map(function (d) {
+                  var dis = s.pos + d < 0;
+                  return '<button class="btn small" data-act="pilotMove" data-ware="' + s.ware + '" data-d="' + d + '"' +
+                    (dis ? " disabled" : "") + ">" + (d > 0 ? "前進 " + d : "後退 " + (-d)) + "</button>";
+                }).join("") + "</span></div>";
+            }).join("");
+            if (!isSmall) {
+              h += '<p class="small-text muted">大領航員想拆給 2 艘船各 1 步：先點一艘的「前進 1／後退 1」加入清單，再點另一艘，最後確認。</p>' +
+                "<p>已選移動：" + (ui.pilotMoves.length
+                  ? ui.pilotMoves.map(function (m) { return WARE[m.ware].name + "船 " + (m.delta > 0 ? "+" : "") + m.delta; }).join("、")
+                  : "無") + "</p>" +
+                '<div class="row"><button class="btn primary" data-act="pilotConfirm">確認移動</button>' +
+                '<button class="btn" data-act="pilotClear">清除重選</button></div>';
+            } else {
+              h += '<button class="btn" data-act="pilotSkip">放棄移動</button>';
+            }
+          }
+        } else if (view.phase === "plunderChoice") {
+          var wareId = view.plunderQueue && view.plunderQueue[0];
+          h += "<p>海盜搶劫成功！海盜船長 <b>" + esc(seatName(view, view.turnSeatId)) + "</b> 決定" +
+            (wareId ? WARE[wareId].name + "船" : "") + "開往港口（該貨物漲價）或修船區（保險理賠）。</p>";
+          if (myTurn) {
+            h += '<div class="row"><button class="btn primary" data-act="plunderChoice" data-dest="port">開往港口</button>' +
+              '<button class="btn" data-act="plunderChoice" data-dest="yard">開往修船區</button></div>';
+          }
+        } else if (view.phase === "settle") {
+          h += "<p>本航程結算完成，到港貨物已漲價。船長或房主可開始下一航程競標（由本航程船長先出價）。</p>";
+          if (meId === view.captainId || client.mode === "host") {
+            h += '<button class="btn primary" data-act="nextVoyage">開始下一航程</button>';
+          }
+        } else if (view.phase === "finished") {
+          h += "<p><b>遊戲結束！</b>有貨物黑市價到達 30 元。</p>";
+          if (view.finalScores) {
+            h += view.finalScores.map(function (f, i) {
+              var shareDesc = WARES.filter(function (w) { return f.shares[w.id] || f.encumbered[w.id]; })
+                .map(function (w) {
+                  return w.name + " " + f.shares[w.id] + " 張" + (f.encumbered[w.id] ? "（貸款中 " + f.encumbered[w.id] + "）" : "");
+                }).join("、") || "無股票";
+              return '<div class="ledger-line"><span>' + (i + 1) + ". " + tokenHtml(view, f.seatId) + " <b>" +
+                esc(seatName(view, f.seatId)) + "</b><br><span class=\"small-text muted\">現金 " + f.cash +
+                "＋股票市值 " + f.shareValue + "－貸款扣款 " + f.debt + "；" + shareDesc + "</span></span>" +
+                "<b>" + f.total + " 元</b></div>";
+            }).join("");
+          }
+          if (client.mode === "host") {
+            h += '<div class="row mt"><button class="btn primary" data-act="abort">回到大廳再來一局</button></div>';
+          }
+        }
+        // room controls
+        h += '<div class="row mt" style="border-top:1px solid var(--border);padding-top:.8rem">';
+        if (client.mode === "host" && view.phase !== "lobby" && view.phase !== "finished") {
+          h += ui.confirmAbort
+            ? '<button class="btn danger" data-act="abort">確認中止對局回大廳</button><button class="btn" data-act="cancelAbort">取消</button>'
+            : '<button class="btn danger" data-act="confirmAbort">中止對局</button>';
+        }
+        h += ui.confirmLeave
+          ? '<button class="btn danger" data-act="leave">確認離開' + (client.mode === "host" ? "（房間將關閉）" : "") + '</button><button class="btn" data-act="cancelLeave">取消</button>'
+          : '<button class="btn" data-act="confirmLeave">離開房間</button>';
+        h += "</div></section>";
+        return h;
+      }
+      function logHtml(view) {
+        var items = [];
+        view.log.forEach(function (l) { items.push({ at: l.at, html: esc(l.t), chat: false }); });
+        view.messages.forEach(function (m) {
+          items.push({ at: m.at, html: "<b>" + esc(m.name) + "：</b>" + esc(m.text), chat: true });
+        });
+        items.sort(function (a, b) { return a.at - b.at; });
+        return '<section class="panel"><h2 class="sec serif">航海日誌</h2>' +
+          '<div class="log-box" id="logBox">' + items.slice(-60).map(function (it) {
+            return '<div class="' + (it.chat ? "chat" : "") + '">' + it.html + "</div>";
+          }).join("") + "</div>" +
+          '<div class="row mt"><input id="chatInput" class="field" maxlength="200" placeholder="跟同桌說句話…" value="' +
+          esc(ui.chatText) + '" style="flex:1;min-width:140px">' +
+          '<button class="btn" data-act="chat">送出</button></div></section>';
+      }
+      function phaseTitle(view) {
+        switch (view.phase) {
+          case "lobby": return "大廳・等待玩家加入";
+          case "auction": return "第 " + view.round + " 航程・A 競標船長";
+          case "captainBuy": return "第 " + view.round + " 航程・船長買股票";
+          case "captainLoad": return "第 " + view.round + " 航程・船長裝船";
+          case "place": return "第 " + view.round + " 航程・B 派遣工人（第 " + view.placeRound + " 次）";
+          case "roll": return "第 " + view.round + " 航程・第 " + (view.diceRound + 1) + " 次擲骰";
+          case "pirateBoard": return "第 " + view.round + " 航程・海盜偷渡";
+          case "pilot": return "第 " + view.round + " 航程・領航員移動";
+          case "plunderChoice": return "第 " + view.round + " 航程・海盜決定船去向";
+          case "settle": return "第 " + view.round + " 航程・C 結算利潤／D 漲價";
+          case "finished": return "遊戲結束";
+          default: return "";
+        }
+      }
+      function renderGame() {
+        var view = client.view;
+        if (!view) return;
+        var turnText = view.phase === "lobby" || view.phase === "finished" || view.phase === "settle"
+          ? ""
+          : view.turnSeatId === client.mySeatId
+            ? "輪到你行動！"
+            : "等待 " + seatName(view, view.turnSeatId) + " 行動…";
+        var connWarn = "";
+        if (client.connStatus) connWarn = '<p class="panel" style="color:var(--danger)">' + esc(client.connStatus) + "</p>";
+        else if (client.connStale) connWarn = '<p class="panel" style="color:var(--brass)">與房主的連線似乎不穩，正在確認…</p>';
+        var h = '<div class="wrap">' +
+          '<div class="status-banner"><div class="big serif">' + esc(phaseTitle(view)) + "</div>" +
+          '<div class="row" style="margin-top:.3rem"><span class="tag">房間碼 ' + esc(view.code) + "</span>" +
+          '<span class="tag">' + (client.solo ? "單人測試" : client.mode === "host" ? "你是房主（主持連線）" : "已連線到房主") + "</span>" +
+          '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
+          (turnText ? "<b>" + esc(turnText) + "</b>" : "") + "</div></div>" +
+          connWarn +
+          '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
+          '<div class="ga-action">' + actionHtml(view) + "</div>" +
+          '<div class="ga-side">' + playersHtml(view) + myAssetsHtml(view) +
+          (view.phase === "settle" || view.phase === "finished" ? ledgerHtml(view) : "") +
+          logHtml(view) + "</div>" +
+          '<div class="ga-rules">' + rulesHtml() + "</div></div></div>";
+        document.getElementById("app").innerHTML = h;
+        var logBox = document.getElementById("logBox");
+        if (logBox) logBox.scrollTop = logBox.scrollHeight;
+        var chat = document.getElementById("chatInput");
+        if (chat) {
+          chat.addEventListener("input", function () { ui.chatText = chat.value; });
+          chat.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { sendChat(); }
+          });
+        }
+        var bid = document.getElementById("bidInput");
+        if (bid) bid.addEventListener("input", function () { ui.bidAmount = bid.value; });
+        var lkv = document.getElementById("lobbyKickVariant");
+        if (lkv) lkv.addEventListener("change", function () { act("setVariant", { kick: lkv.checked }); });
+        document.querySelectorAll("[data-load-ware]").forEach(function (el) {
+          el.addEventListener("change", function () {
+            var wid = el.getAttribute("data-load-ware");
+            if (el.checked) ui.loadSel[wid] = 3;
+            else delete ui.loadSel[wid];
+            render();
+          });
+        });
+        var rb = document.getElementById("rulesBox");
+        if (rb) rb.addEventListener("toggle", function () { ui.rulesOpen = rb.open; });
+      }
+      function sendChat() {
+        var text = ui.chatText.trim();
+        if (!text) return;
+        ui.chatText = "";
+        act("chat", { text: text });
+      }
+      function render() {
+        if (client.mode === "home") renderHome();
+        else renderGame();
+      }
+      document.getElementById("app").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-act]");
+        if (!btn || btn.disabled) return;
+        var a = btn.getAttribute("data-act");
+        var view = client.view;
+        switch (a) {
+          case "homeCount": ui.count = Number(btn.getAttribute("data-n")); render(); break;
+          case "createRoom": createRoom(0); break;
+          case "quickSolo": quickSolo(); break;
+          case "joinRoom": joinRoom(ui.joinCode, false); break;
+          case "lobbyCount": act("setTarget", { count: Number(btn.getAttribute("data-n")) }); break;
+          case "fillBots": act("fillBots", {}); break;
+          case "removeBots": act("removeBots", {}); break;
+          case "startFill": act("start", { fill: true }); break;
+          case "startNoFill": act("start", { fill: false }); break;
+          case "kick": act("kick", { seatId: btn.getAttribute("data-seat") }); break;
+          case "trustee": act("trustee", { seatId: btn.getAttribute("data-seat"), on: btn.getAttribute("data-on") === "1" }); break;
+          case "bid": {
+            var bidEl = document.getElementById("bidInput");
+            act("bid", { amount: Number(bidEl ? bidEl.value : ui.bidAmount) });
+            ui.bidAmount = "";
+            break;
+          }
+          case "bidPlus1":
+            act("bid", { amount: view.auction.highBid + 1 });
+            ui.bidAmount = "";
+            break;
+          case "passBid": act("passBid", {}); ui.bidAmount = ""; break;
+          case "buyShare": act("buyShare", { ware: btn.getAttribute("data-ware") || null }); break;
+          case "loadStep": {
+            var wid = btn.getAttribute("data-ware");
+            var d = Number(btn.getAttribute("data-d"));
+            ui.loadSel[wid] = Math.min(5, Math.max(0, (ui.loadSel[wid] || 0) + d));
+            render();
+            break;
+          }
+          case "load":
+            act("load", {
+              loads: Object.keys(ui.loadSel).map(function (w) { return { ware: w, start: ui.loadSel[w] }; }),
+            });
+            break;
+          case "place": act("place", { spotId: btn.getAttribute("data-spot") }); break;
+          case "passPlace": act("passPlace", {}); break;
+          case "roll": act("roll", {}); break;
+          case "pirateBoard": act("pirateBoard", { ware: btn.getAttribute("data-ware") || null }); break;
+          case "pirateKick":
+            act("pirateBoard", { ware: btn.getAttribute("data-ware"), kickSeatId: btn.getAttribute("data-kick") });
+            break;
+          case "pilotMove": {
+            var pw = btn.getAttribute("data-ware");
+            var pd = Number(btn.getAttribute("data-d"));
+            if (view.pilotStep === "small" || Math.abs(pd) === 2) {
+              ui.pilotMoves = [];
+              act("pilot", { moves: [{ ware: pw, delta: pd }] });
+            } else {
+              ui.pilotMoves = ui.pilotMoves.filter(function (m) { return m.ware !== pw; });
+              ui.pilotMoves.push({ ware: pw, delta: pd });
+              if (ui.pilotMoves.length >= 2) {
+                var mv = ui.pilotMoves; ui.pilotMoves = [];
+                act("pilot", { moves: mv });
+              } else render();
+            }
+            break;
+          }
+          case "pilotConfirm": {
+            var mv2 = ui.pilotMoves; ui.pilotMoves = [];
+            act("pilot", { moves: mv2 });
+            break;
+          }
+          case "pilotClear": ui.pilotMoves = []; render(); break;
+          case "pilotSkip": act("pilot", { moves: [] }); break;
+          case "plunderChoice": act("plunderChoice", { dest: btn.getAttribute("data-dest") }); break;
+          case "nextVoyage": act("nextVoyage", {}); break;
+          case "loan": act("loan", { ware: btn.getAttribute("data-ware") }); break;
+          case "redeem": act("redeem", { ware: btn.getAttribute("data-ware") }); break;
+          case "chat": sendChat(); break;
+          case "confirmAbort": ui.confirmAbort = true; render(); break;
+          case "cancelAbort": ui.confirmAbort = false; render(); break;
+          case "abort": ui.confirmAbort = false; act("abort", {}); break;
+          case "confirmLeave": ui.confirmLeave = true; render(); break;
+          case "cancelLeave": ui.confirmLeave = false; render(); break;
+          case "leave": ui.confirmLeave = false; leaveRoom(); break;
+        }
+      });
+      render();
+    </script>
+  </body>
+</html>
