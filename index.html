@@ -266,6 +266,39 @@
       @media (prefers-color-scheme: dark) {
         .tag.ready-on { background: #14382a; color: #9fe8bd; border-color: #2c6b4c; }
       }
+      /* pre-game two steps: settings, then ready */
+      .action-sticky.lobby { position: static; }
+      .action-sticky.lobby .panel { max-height: none; overflow: visible; }
+      .step-block { border: 1px solid var(--border); border-radius: .9rem; padding: .8rem .9rem; margin-top: .8rem; background: var(--surface2); }
+      .step-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+      .step-num {
+        display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent);
+        color: var(--on-accent); font-weight: 900; font-size: 1.05rem;
+      }
+      .step-head h3 { margin: 0; font-size: 1.12rem; }
+      .step-head .step-sub { color: var(--dim); font-size: .88rem; }
+      .setting-summary { display: flex; flex-wrap: wrap; gap: .45rem; margin: .65rem 0 .2rem; }
+      .setting-summary .tag { font-size: .95rem; padding: .35rem .75rem; background: var(--surface); }
+      .setting-summary .tag b { font-size: 1.05rem; }
+      .ready-progress { font-size: 1.25rem; font-weight: 900; margin-left: auto; }
+      .ready-big {
+        display: flex; width: 100%; align-items: center; justify-content: center; gap: .5rem;
+        min-height: 3.6rem; margin-top: .7rem; border-radius: .8rem; font-size: 1.3rem; font-weight: 900;
+        border: 2px solid transparent; background: var(--accent); color: var(--on-accent);
+      }
+      .ready-big.on { background: #1c7c4d; color: #fff; border-color: #14532d; }
+      .ready-big .ready-cancel { font-size: .92rem; font-weight: 700; opacity: .85; }
+      .start-status { border-radius: .9rem; padding: .8rem .9rem; margin-top: .8rem; border: 1px solid var(--border); }
+      .start-status.waiting { background: var(--surface2); }
+      .start-status.counting { background: #d9f2e2; color: #14532d; border-color: #7fc79b; text-align: center; }
+      .countdown-num { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
+      .blocker-list { margin: .4rem 0 0; padding-left: 1.25rem; }
+      .blocker-list li { margin: .2rem 0; }
+      @media (prefers-color-scheme: dark) {
+        .start-status.counting { background: #14382a; color: #9fe8bd; border-color: #2c6b4c; }
+        .ready-big.on { background: #1e6b45; border-color: #2c6b4c; }
+      }
       @media (max-width: 640px) {
         .board { padding: .55rem; border-width: 4px; gap: .55rem; }
         .board-panel { padding: .6rem; }
@@ -389,7 +422,7 @@
         return {
           code: code, targetCount: targetCount || 4, phase: "lobby", hostSeatId: null,
           seats: [], log: [], messages: [], round: 0, gameNo: 0,
-          pirateKickVariant: true,
+          pirateKickVariant: true, countdownEndsAt: null,
           prices: { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 },
           bankShares: { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 },
           captainId: null, prevCaptainId: null,
@@ -405,11 +438,35 @@
       function notReadyHumans(state) {
         return state.seats.filter(function (s) { return !s.isBot && !s.ready; });
       }
+      // The game may only start when the seats match the host's setting and
+      // every human is ready and connected (bots are always ready).
+      function canAutoStart(state) {
+        if (state.phase !== "lobby") return false;
+        if (state.seats.length !== state.targetCount) return false;
+        var humans = state.seats.filter(function (s) { return !s.isBot; });
+        if (!humans.length) return false;
+        return humans.every(function (s) { return s.ready && s.connState !== "offline"; });
+      }
+      // Start/stop the 3-second auto-start countdown to match canAutoStart.
+      // Any change that breaks the condition (cancel ready, host changes a
+      // setting, someone joins/leaves/disconnects) stops it immediately.
+      function updateCountdown(state) {
+        if (canAutoStart(state)) {
+          if (!state.countdownEndsAt) {
+            state.countdownEndsAt = Date.now() + 3000;
+            log(state, "全員準備完成！3 秒後自動開始遊戲（有人取消準備或房主更改設定，倒數會停止）。");
+          }
+        } else if (state.countdownEndsAt) {
+          state.countdownEndsAt = null;
+          if (state.phase === "lobby") log(state, "倒數已停止：尚未符合開始條件，請全員重新準備。");
+        }
+      }
       function resetToLobby(state) {
         state.phase = "lobby"; state.round = 0; state.captainId = null; state.prevCaptainId = null;
         state.auction = null; state.ships = []; state.placements = null; state.placeStage = null;
         state.turnSeatId = null; state.lastDice = null; state.pirateBoard = null;
         state.pilot = null; state.plunder = null; state.settle = null; state.finalScores = null;
+        state.countdownEndsAt = null;
         state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
         state.bankShares = { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 };
         state.seats.forEach(function (s) {
@@ -467,6 +524,7 @@
         state.round = 1;
         state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
         state.captainId = null; state.prevCaptainId = null; state.finalScores = null;
+        state.countdownEndsAt = null;
         state.seats.forEach(function (s, i) {
           s.colorIdx = i; s.cash = 30; s.shares = emptyShares();
           s.encumbered = emptyShares(); s.passedPlacement = false; s.ready = Boolean(s.isBot);
@@ -1171,7 +1229,8 @@
             var target = seatById(state, args.seatId);
             if (!target || target.id === state.hostSeatId) throw new Error("不能踢這位玩家");
             state.seats = state.seats.filter(function (s) { return s.id !== target.id; });
-            log(state, target.name + " 已被房主移出房間。");
+            resetReady(state);
+            log(state, target.name + " 已被房主移出房間，全員準備狀態已重置，請重新準備。");
             return { removedSeatId: target.id };
           }
           case "trustee": {
@@ -1183,19 +1242,19 @@
             return;
           }
           case "start": {
-            requireHost(state, seat);
+            // No manual start: the game begins only via the auto countdown
+            // after every human pressed ready (quick solo test excepted).
             if (state.phase !== "lobby") throw new Error("對局已經開始");
+            var waiting = notReadyHumans(state);
             if (state.seats.length !== state.targetCount) {
               throw new Error("目前 " + state.seats.length + " 人，設定人數 " + state.targetCount +
-                " 人；請補機器人、等朋友加入，或調整設定人數後再開始");
+                " 人；人數達到設定且全員準備後，會自動倒數開始");
             }
-            var waiting = notReadyHumans(state);
             if (waiting.length) {
               throw new Error("還沒準備好：" + waiting.map(function (s) { return s.name; }).join("、") +
-                "。全員準備後才能開始");
+                "。大家都按準備後會自動倒數開始，不能手動開始");
             }
-            startGame(state);
-            return;
+            throw new Error("全員已準備，正在自動倒數開始，不需要手動開始");
           }
           case "abort": {
             requireHost(state, seat);
@@ -1328,6 +1387,7 @@
           code: state.code, targetCount: state.targetCount, phase: state.phase,
           hostSeatId: state.hostSeatId, round: state.round, gameNo: state.gameNo,
           pirateKickVariant: state.pirateKickVariant,
+          countdownMs: state.countdownEndsAt ? Math.max(0, state.countdownEndsAt - Date.now()) : null,
           prices: Object.assign({}, state.prices),
           bankShares: Object.assign({}, state.bankShares),
           captainId: state.captainId, turnSeatId: state.turnSeatId,
@@ -1379,7 +1439,7 @@
         mode: "home", solo: false, state: null, view: null,
         mySeatId: null, myToken: null, code: "", peer: null,
         conns: {}, hostConn: null, connStatus: "", intentionalLeave: false,
-        reconnectTries: 0, lastPongAt: 0, connStale: false,
+        reconnectTries: 0, lastPongAt: 0, connStale: false, countdownDeadline: null,
       };
       var ui = {
         name: "", count: 4, joinCode: "", busy: "", homeError: "",
@@ -1415,10 +1475,25 @@
       }
       // host plumbing
       function hostSeat() { return client.state ? seatById(client.state, client.mySeatId) : null; }
+      function syncCountdown(view) {
+        client.countdownDeadline = view && view.countdownMs != null
+          ? Date.now() + view.countdownMs : null;
+      }
+      // Tick the visible countdown numbers without a full re-render.
+      setInterval(function () {
+        if (!client.countdownDeadline) return;
+        var remain = Math.max(0, client.countdownDeadline - Date.now());
+        var secs = remain > 0 ? Math.ceil(remain / 1000) : 0;
+        document.querySelectorAll("[data-countdown-num]").forEach(function (el) {
+          el.textContent = secs > 0 ? String(secs) : "開始中…";
+        });
+        if (remain <= 0 && client.mode === "host") hostTick();
+      }, 200);
       function broadcast() {
         if (client.mode !== "host" || !client.state) return;
         var me = hostSeat();
         if (me) client.view = buildView(client.state, me);
+        syncCountdown(client.view);
         Object.keys(client.conns).forEach(function (seatId) {
           var conn = client.conns[seatId];
           var seat = seatById(client.state, seatId);
@@ -1430,13 +1505,25 @@
       }
       function hostMutate(fn) {
         var result = fn();
+        updateCountdown(client.state);
         advance(client.state);
         broadcast();
         return result;
       }
       function hostTick() {
         if (client.mode !== "host" || !client.state) return;
-        if (client.state.phase === "lobby" || client.state.phase === "finished" || client.state.phase === "settle") return;
+        if (client.state.phase === "lobby") {
+          var st = client.state;
+          if (st.countdownEndsAt && !canAutoStart(st)) { updateCountdown(st); broadcast(); return; }
+          if (st.countdownEndsAt && Date.now() >= st.countdownEndsAt) {
+            st.countdownEndsAt = null;
+            startGame(st);
+            advance(st);
+            broadcast();
+          }
+          return;
+        }
+        if (client.state.phase === "finished" || client.state.phase === "settle") return;
         var before = JSON.stringify(client.state);
         advance(client.state);
         if (JSON.stringify(client.state) !== before) broadcast();
@@ -1487,7 +1574,7 @@
               markSeatOffline(seat, "away"); changed = true;
             }
           });
-          if (changed) broadcast();
+          if (changed) { updateCountdown(client.state); broadcast(); }
         } else if (client.mode === "guest") {
           if (client.hostConn && client.hostConn.open) {
             try { client.hostConn.send({ kind: "ping" }); } catch (e) {}
@@ -1513,11 +1600,14 @@
         client.code = code; client.mySeatId = host.id; client.myToken = host.token;
         client.conns = {}; ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
         if (solo) {
+          // Quick solo test only: bots fill in and the game starts at once,
+          // skipping the settings + ready steps every real room must do.
           while (state.seats.length < targetCount) state.seats.push(makeBotSeat(state));
           startGame(state);
           advance(state);
         }
         client.view = buildView(state, host);
+        syncCountdown(client.view);
         render();
       }
       function quickSolo() { if (cleanName()) enterHostRoom(makeCode(), ui.count, true); }
@@ -1591,6 +1681,7 @@
               if (wasOffline && state.phase !== "lobby" && state.phase !== "finished") {
                 log(state, existing.name + " 已重新連線。");
               }
+              updateCountdown(state);
               broadcast();
               return;
             }
@@ -1609,8 +1700,9 @@
             state.seats.push(seat);
             boundSeatId = seat.id;
             client.conns[seat.id] = conn;
+            log(state, seat.name + " 加入房間，請在準備室按「準備」。");
+            updateCountdown(state);
             conn.send({ kind: "welcome", seatId: seat.id, token: seat.token, view: buildView(state, seat) });
-            log(state, seat.name + " 加入房間。");
             broadcast();
             return;
           }
@@ -1655,6 +1747,7 @@
               if (changed && client.state.phase !== "lobby" && client.state.phase !== "finished") {
                 log(client.state, seat.name + " 連線中斷（離線）。房主可將其座位託管給機器人，避免對局卡住。");
               }
+              updateCountdown(client.state);
               broadcast();
             }
           }
@@ -1693,12 +1786,13 @@
               settled = true; clearTimeout(timer);
               client.mode = "guest"; client.solo = false; client.code = code;
               client.mySeatId = data.seatId; client.myToken = data.token;
-              client.view = data.view; client.connStatus = "";
+              client.view = data.view; client.connStatus = ""; syncCountdown(client.view);
               client.reconnectTries = 0; client.lastPongAt = Date.now(); client.connStale = false;
               ui.busy = "";
               render();
             } else if (data.kind === "view") {
               client.view = data.view; client.lastPongAt = Date.now(); client.connStale = false;
+              syncCountdown(client.view);
               render();
             } else if (data.kind === "pong") {
               client.lastPongAt = Date.now();
@@ -1771,6 +1865,7 @@
         client.peer = null; client.conns = {}; client.hostConn = null;
         client.connStatus = ""; client.intentionalLeave = false;
         client.reconnectTries = 0; client.lastPongAt = 0; client.connStale = false;
+        client.countdownDeadline = null;
         ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
         render();
         if (message) setNotice(message);
@@ -1802,8 +1897,9 @@
         return '<details class="rules panel mt"' + (ui.rulesOpen ? " open" : "") + ' id="rulesBox">' +
           "<summary>規則與棋盤數值</summary>" +
           '<p class="small-text">3～5 人，約 60 分鐘。每人起始 30 元、秘密股票 2 張；3 人局每人 4 名工人，4～5 人局 3 名。' +
-          "現金公開；股票種類只有本人看得到（貸款張數公開）。開局前在準備室由房主設定人數、機器人補位與海盜踢人變體，" +
-          "每位真人按「我準備好了」（可取消），機器人自動準備；全員準備且人數達到設定後房主才能開始，房主改設定會重置準備狀態。" +
+          "現金公開；股票種類只有本人看得到（貸款張數公開）。開局前先進準備室：第一步由房主設定人數、機器人補位與海盜踢人變體，" +
+          "第二步每位真人（包含房主）按「準備」（可取消），機器人自動準備；座位達到設定人數且全員準備後自動倒數 3 秒開始，" +
+          "倒數中有人取消準備或房主改設定就停止，房主不能手動跳過。只有快速單人測試可直接開始。" +
           "任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元。</p>" +
           '<p class="small-text"><b>每航程：</b>A 競標船長（出價至少 1 元或 PASS，PASS 後退出；上限為現金＋每張未貸款股票可貸 12 元）。' +
           "船長可買 1 張股票（依黑市價，低於 5 元以 5 元買），選 3 種貨物裝船，把 9 步分配給 3 艘船（每艘 0～5）。" +
@@ -1847,16 +1943,19 @@
           '<label class="lbl">玩家人數（3 人局每人 4 名工人）</label>' + countRowHtml(ui.count, "homeCount") +
           '<label class="check-row"><input type="checkbox" id="kickVariant"' + (ui.kickVariant ? " checked" : "") + ">" +
           "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
-          '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間</button>' +
-          '<button class="btn" data-act="quickSolo">快速單人測試（機器人補位）</button></div>' +
-          '<p class="muted small-text">公開房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
+          '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間（進準備室）</button>' +
+          '<button class="btn" data-act="quickSolo">快速單人測試（直接開始）</button></div>' +
+          '<p class="muted small-text">公開房間建立後先進準備室：你設定人數、機器人補位與變體規則，' +
+          '大家都按「準備」後自動倒數 3 秒開始，不能跳過。快速單人測試是唯一可直接開始的入口（機器人補位，不需準備）。' +
+          '房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
           '<section class="panel"><h2 class="sec serif">加入朋友的房間</h2>' +
           '<label class="lbl" for="joinNameInput">你的名字</label>' +
           '<input id="joinNameInput" class="field" maxlength="12" placeholder="例如：阿珍" value="' + esc(ui.name) + '">' +
           '<label class="lbl" for="joinCodeInput">房間碼</label>' +
           '<input id="joinCodeInput" class="field" maxlength="6" placeholder="6 碼英數字" style="text-transform:uppercase" value="' + esc(ui.joinCode) + '">' +
-          '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間</button></div>' +
-          '<p class="muted small-text">不用註冊帳號。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
+          '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間（進準備室）</button></div>' +
+          '<p class="muted small-text">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；' +
+          '全員準備後自動倒數開始。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
           "</div>" + rulesHtml() + "</div>";
         document.getElementById("app").innerHTML = h;
         bindHomeInputs();
@@ -1895,9 +1994,9 @@
           if (view.phase === "auction" && view.auction && view.auction.passed[s.id]) tags += ' <span class="tag">已 PASS</span>';
           if (view.phase === "lobby") {
             tags += s.isBot
-              ? ' <span class="tag ready-on">已準備（機器人）</span>'
+              ? ' <span class="tag ready-on">已準備 ✓（機器人）</span>'
               : s.ready
-                ? ' <span class="tag ready-on">已準備</span>'
+                ? ' <span class="tag ready-on">已準備 ✓</span>'
                 : ' <span class="tag ready-off">未準備</span>';
           }
           var controls = "";
@@ -2139,28 +2238,43 @@
           var isHost = client.mode === "host";
           var humans = view.seats.filter(function (x) { return !x.isBot; });
           var bots = view.seats.filter(function (x) { return x.isBot; });
+          var readyHumans = humans.filter(function (x) { return x.ready; });
           var notReady = humans.filter(function (x) { return !x.ready; });
+          var offlineHumans = humans.filter(function (x) { return x.connState === "offline"; });
           var meSeat = seatOf(view, meId);
-          var countOk = view.seats.length === view.targetCount;
-          var canStart = isHost && countOk && notReady.length === 0;
-          var reasons = [];
+          var counting = view.countdownMs != null;
+          var countSecs = counting ? Math.max(1, Math.ceil(view.countdownMs / 1000)) : 0;
+          var blockers = [];
           if (view.seats.length < view.targetCount) {
-            reasons.push("人數還差 " + (view.targetCount - view.seats.length) + " 人（目前 " + view.seats.length +
-              "／設定 " + view.targetCount + " 人）：等朋友加入、補機器人，或調低設定人數");
+            blockers.push("座位還差 " + (view.targetCount - view.seats.length) + " 人（目前 " + view.seats.length +
+              "／設定 " + view.targetCount + " 人）：等朋友加入、房主補機器人，或調低設定人數");
           } else if (view.seats.length > view.targetCount) {
-            reasons.push("目前 " + view.seats.length + " 人超過設定 " + view.targetCount +
-              " 人：請調高設定人數，或減少機器人／移出玩家");
+            blockers.push("目前 " + view.seats.length + " 人超過設定 " + view.targetCount +
+              " 人：請房主調高設定人數，或減少機器人／移出玩家");
           }
           if (notReady.length) {
-            reasons.push("還沒準備好：" + notReady.map(function (x) { return x.name; }).join("、"));
+            blockers.push("還沒按準備：" + notReady.map(function (x) { return x.name; }).join("、"));
+          }
+          if (offlineHumans.length) {
+            blockers.push("連線中斷：" + offlineHumans.map(function (x) { return x.name; }).join("、") +
+              "（重新連線後才能開始）");
           }
           h += "<p>房間碼 <b style=\"font-size:1.3rem;letter-spacing:.2em\">" + esc(view.code) + "</b></p>" +
-            "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入。對局時房主請保持頁面開啟。" +
-            "全員準備好、且人數達到設定後，房主才能開始遊戲。</p>";
+            "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入準備室。" +
+            "開局前有兩個步驟：先由房主<b>設定</b>，再<b>大家都按準備</b>；全部完成後自動倒數 3 秒開始，" +
+            "房主也不能跳過未準備的玩家直接開始。對局時房主請保持頁面開啟。</p>";
+          // ---- step 1: settings ----
+          h += '<div class="step-block"><div class="step-head"><span class="step-num">1</span>' +
+            '<h3 class="serif">設定</h3><span class="step-sub">' +
+            (isHost ? "由你（房主）調整" : "由房主調整，你不能更改") + "</span></div>" +
+            '<div class="setting-summary">' +
+            '<span class="tag">設定人數 <b>' + view.targetCount + ' 人</b></span>' +
+            '<span class="tag">目前座位 <b>' + view.seats.length + '／' + view.targetCount + '</b></span>' +
+            '<span class="tag">真人 <b>' + humans.length + '</b>＋機器人 <b>' + bots.length + '</b></span>' +
+            '<span class="tag">海盜踢人變體 <b>' + (view.pirateKickVariant ? "開啟" : "關閉") + "</b></span></div>";
           if (isHost) {
-            h += '<h3 class="serif" style="margin:.8rem 0 .2rem">遊戲設定（房主）</h3>' +
-              '<label class="lbl">玩家人數</label>' + countRowHtml(view.targetCount, "lobbyCount") +
-              '<label class="lbl">機器人補位（自動準備）</label>' +
+            h += '<label class="lbl">玩家人數（3～5）</label>' + countRowHtml(view.targetCount, "lobbyCount") +
+              '<label class="lbl">機器人補位數量（自動準備）</label>' +
               '<div class="row"><span class="stepper">' +
               '<button data-act="botStep" data-d="-1" aria-label="減少機器人"' + (bots.length <= 0 ? " disabled" : "") + ">−</button>" +
               "<b>" + bots.length + " 名</b>" +
@@ -2170,12 +2284,16 @@
               "＝" + view.seats.length + "／設定 " + view.targetCount + " 人</span></div>" +
               '<label class="check-row"><input type="checkbox" id="lobbyKickVariant"' + (view.pirateKickVariant ? " checked" : "") + ">" +
               "<span><b>海盜踢人變體</b>（船滿時可踢一人下水）</span></label>" +
-              '<p class="small-text muted">更改人數、機器人數量或變體規則時，全員準備狀態會重置，請大家重新按準備。</p>';
+              '<p class="small-text muted">你更改人數、機器人數量或變體規則時，所有真人的準備狀態會重置、倒數停止，請大家重新按準備。</p>';
           } else {
-            h += "<p>設定：<b>" + view.targetCount + " 人</b>（真人 " + humans.length + "＋機器人 " + bots.length +
-              "），海盜踢人變體<b>" + (view.pirateKickVariant ? "開啟" : "關閉") + "</b>。設定由房主調整，變更時準備狀態會重置。</p>";
+            h += '<p class="small-text muted">以上是目前設定。房主更改任何設定時，所有真人的準備狀態會重置、倒數停止，請重新按準備。</p>';
           }
-          h += '<h3 class="serif" style="margin:.8rem 0 .2rem">準備狀態</h3><div class="ready-list">' +
+          h += "</div>";
+          // ---- step 2: ready ----
+          h += '<div class="step-block"><div class="step-head"><span class="step-num">2</span>' +
+            '<h3 class="serif">準備</h3><span class="step-sub">每位真人都要按（包含房主），機器人自動準備</span>' +
+            '<span class="ready-progress">已準備 ' + readyHumans.length + "／" + humans.length + " 人</span></div>" +
+            '<div class="ready-list">' +
             view.seats.map(function (seat) {
               var cl = connLabel(seat);
               return '<div class="ready-row">' + tokenHtml(view, seat.id) + "<b>" + esc(seat.name) + "</b>" +
@@ -2183,27 +2301,33 @@
                 (seat.id === meId ? '<span class="tag">你</span>' : "") +
                 '<span class="dot ' + cl[0] + '"></span><span class="small-text muted">' + cl[1] + "</span>" +
                 (seat.isBot
-                  ? '<span class="tag ready-on">已準備（機器人）</span>'
+                  ? '<span class="tag ready-on">已準備 ✓（機器人）</span>'
                   : seat.ready
-                    ? '<span class="tag ready-on">已準備</span>'
+                    ? '<span class="tag ready-on">已準備 ✓</span>'
                     : '<span class="tag ready-off">未準備</span>') +
                 "</div>";
             }).join("") + "</div>";
           if (meSeat && !meSeat.isBot) {
             h += meSeat.ready
-              ? '<button class="btn" data-act="readyToggle" data-ready="0">取消準備</button>'
-              : '<button class="btn primary" data-act="readyToggle" data-ready="1">我準備好了</button>';
+              ? '<button class="ready-big on" data-act="readyToggle" data-ready="0">已準備 ✓' +
+                '<span class="ready-cancel">（點按取消準備）</span></button>'
+              : '<button class="ready-big" data-act="readyToggle" data-ready="1">準備</button>';
           }
-          if (isHost) {
-            h += '<div class="row mt"><button class="btn primary" data-act="startGame"' +
-              (canStart ? "" : " disabled") + ">開始遊戲</button></div>" +
-              (canStart
-                ? '<p class="small-text"><b>全員準備完成，可以開始！</b></p>'
-                : '<p class="small-text muted">還不能開始：' + esc(reasons.join("；")) + "。</p>");
+          h += "</div>";
+          // ---- start status: countdown or blockers (no manual start) ----
+          if (counting) {
+            h += '<div class="start-status counting"><div><b>全員準備完成！</b></div>' +
+              '<div class="countdown-num"><span data-countdown-num>' + countSecs + "</span> 秒後自動開始</div>" +
+              '<div class="small-text">有人取消準備、房主更改設定，或有人離開／斷線，倒數會立刻停止。</div></div>';
           } else {
-            h += reasons.length
-              ? '<p class="small-text muted">等待開始：' + esc(reasons.join("；")) + "。</p>"
-              : '<p class="small-text"><b>全員準備完成，等待房主開始遊戲…</b></p>';
+            h += '<div class="start-status waiting"><b>尚未開始</b>' +
+              '<span class="small-text muted">（座位達到設定人數、且所有真人都按準備後，自動倒數 3 秒開始）</span>' +
+              (blockers.length
+                ? '<ul class="blocker-list">' + blockers.map(function (b) {
+                    return "<li>" + esc(b) + "</li>";
+                  }).join("") + "</ul>"
+                : "") +
+              "</div>";
           }
         } else if (view.phase === "auction") {
           var a = view.auction;
@@ -2406,7 +2530,7 @@
         var lobbyHumans = view.seats.filter(function (x) { return !x.isBot; });
         var lobbyReady = lobbyHumans.filter(function (x) { return x.ready; }).length;
         var turnText = view.phase === "lobby"
-          ? "真人準備 " + lobbyReady + "／" + lobbyHumans.length + "（機器人自動準備）"
+          ? "已準備 " + lobbyReady + "／" + lobbyHumans.length + " 人（真人，機器人自動準備）"
           : view.phase === "finished" || view.phase === "settle"
           ? ""
           : view.turnSeatId === client.mySeatId
@@ -2420,9 +2544,13 @@
           '<div class="row" style="margin-top:.3rem"><span class="tag">房間碼 ' + esc(view.code) + "</span>" +
           '<span class="tag">' + (client.solo ? "單人測試" : client.mode === "host" ? "你是房主（主持連線）" : "已連線到房主") + "</span>" +
           '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
-          (turnText ? "<b>" + esc(turnText) + "</b>" : "") + "</div></div>" +
+          (turnText ? "<b>" + esc(turnText) + "</b>" : "") +
+          (view.phase === "lobby" && view.countdownMs != null
+            ? '<b><span data-countdown-num>' + Math.max(1, Math.ceil(view.countdownMs / 1000)) + "</span> 秒後自動開始</b>"
+            : "") +
+          "</div></div>" +
           connWarn +
-          '<div class="action-sticky">' + actionHtml(view) + "</div>" +
+          '<div class="action-sticky' + (view.phase === "lobby" ? " lobby" : "") + '">' + actionHtml(view) + "</div>" +
           '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
           '<div class="ga-side">' + playersHtml(view) + myAssetsHtml(view) +
           (view.phase === "settle" || view.phase === "finished" ? ledgerHtml(view) : "") +
@@ -2480,7 +2608,6 @@
             break;
           }
           case "readyToggle": act("ready", { ready: btn.getAttribute("data-ready") === "1" }); break;
-          case "startGame": act("start", {}); break;
           case "kick": act("kick", { seatId: btn.getAttribute("data-seat") }); break;
           case "trustee": act("trustee", { seatId: btn.getAttribute("data-seat"), on: btn.getAttribute("data-on") === "1" }); break;
           case "bid": {
