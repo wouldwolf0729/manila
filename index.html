@@ -110,13 +110,25 @@
       .check-row { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem 0; cursor: pointer; }
       .check-row input { width: 1.3rem; height: 1.3rem; margin-top: .1rem; flex: none; }
       /* game layout */
-      .game-grid { display: grid; gap: 1rem; align-items: start; grid-template-areas: "action" "board" "side" "rules"; }
-      .ga-board { grid-area: board; } .ga-action { grid-area: action; }
+      .game-grid { display: grid; gap: 1rem; align-items: start; grid-template-areas: "board" "side" "rules"; }
+      .ga-board { grid-area: board; }
+      .action-sticky { position: sticky; top: .5rem; z-index: 30; margin-bottom: 1rem; }
+      .action-sticky .panel {
+        padding: .75rem 1rem; max-height: min(54vh, 580px); overflow-y: auto;
+        overscroll-behavior: contain; box-shadow: 0 10px 28px rgba(0,0,0,.20);
+      }
+      .action-sticky h2.sec { margin-bottom: .3rem; }
+      .action-sticky p { margin: .35rem 0; }
+      .action-sticky label.lbl { margin: .55rem 0 .3rem; }
+      @media (max-width: 640px) {
+        .action-sticky { top: .4rem; }
+        .action-sticky .panel { max-height: 50vh; padding: .65rem .8rem; }
+      }
       .ga-side { grid-area: side; display: grid; gap: 1rem; } .ga-rules { grid-area: rules; }
       .ga-rules .rules { margin-top: 0; }
       @media (min-width: 960px) {
-        .game-grid { grid-template-columns: minmax(0,1.55fr) minmax(320px,1fr);
-          grid-template-areas: "board action" "board side" "rules side"; }
+        .game-grid { grid-template-columns: minmax(0,1.15fr) minmax(320px,.85fr);
+          grid-template-areas: "board board" "side rules"; }
       }
       .status-banner .tag { color: var(--text); }
       .status-banner {
@@ -141,7 +153,7 @@
           repeating-linear-gradient(178deg, transparent 0 12px, rgba(255,255,255,.10) 12px 14px),
           linear-gradient(90deg, var(--sea1), var(--sea2));
       }
-      .track .danger-zone { position: absolute; top: 0; bottom: 0; right: 0; width: calc(100%/14); background: rgba(200,40,30,.35); }
+      .track .danger-zone { position: absolute; top: 0; bottom: 0; right: 0; width: calc(100%/14); background: rgba(200,40,30,.55); }
       .track .tick { position: absolute; bottom: 2px; transform: translateX(-50%); font-size: .62rem; color: rgba(255,255,255,.85); }
       .ship-marker {
         position: absolute; top: 4px; transform: translateX(-50%); transition: left .7s ease;
@@ -159,14 +171,111 @@
       button.slot.can:hover { background: var(--surface2); }
       .slot.filled { border-style: solid; }
       .token {
-        display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem;
-        border-radius: 50%; color: #fff; font-size: .8rem; font-weight: 800; flex: none;
+        display: inline-flex; align-items: center; justify-content: center; width: 1.55rem; height: 1.55rem;
+        border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%; color: #fff; font-size: .8rem; font-weight: 800; flex: none;
+        border: 2px solid rgba(255,255,255,.9); box-shadow: 0 2px 5px rgba(0,0,0,.35);
       }
       .spots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin-top: .6rem; }
       .spot-card { border: 1px solid var(--border); border-radius: .8rem; padding: .65rem; background: var(--surface2); text-align: left; width: 100%; }
       button.spot-card.can { border-color: var(--accent); border-width: 2px; }
       button.spot-card.can:hover { filter: brightness(1.04); }
       .spot-card h4 { margin: 0 0 .25rem; font-size: .98rem; }
+
+      /* ---- game board (original drawing, physical-board layout) ---- */
+      .board-panel { padding: .8rem; }
+      .board-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+      .board-head h2 { margin: 0; }
+      .board-legend { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: center; font-size: .88rem; }
+      .board-legend .lg { display: inline-flex; gap: .3rem; align-items: center; }
+      .board {
+        display: grid; gap: .7rem; margin-top: .6rem; padding: .8rem; border-radius: 1rem;
+        border: 6px solid var(--wood); color: #fff;
+        background:
+          radial-gradient(ellipse 70% 45% at 88% -5%, rgba(255,214,120,.5), transparent 60%),
+          repeating-linear-gradient(178deg, transparent 0 22px, rgba(255,255,255,.08) 22px 24px),
+          linear-gradient(155deg, var(--sea1), var(--sea2) 72%);
+        grid-template-areas: "top" "lanes" "port" "yard" "price" "insurance";
+      }
+      @media (min-width: 900px) {
+        .board {
+          grid-template-columns: 198px minmax(0,1fr) 252px;
+          grid-template-areas: "price top top" "price lanes port" "insurance lanes yard";
+        }
+      }
+      .board h3 { margin: .1rem 0 .45rem; font-size: .95rem; letter-spacing: .14em; color: #fff; }
+      .board .tag { background: rgba(255,255,255,.92); color: #17312e; border-color: transparent; }
+      .board-price { grid-area: price; }
+      .board-top { grid-area: top; display: flex; flex-wrap: wrap; gap: .6rem; align-items: stretch; }
+      .board-lanes { grid-area: lanes; background: rgba(255,255,255,.14); border-radius: .9rem; padding: .65rem .7rem; min-width: 0; }
+      .board-port { grid-area: port; }
+      .board-yard { grid-area: yard; }
+      .board-insurance { grid-area: insurance; }
+      .bamboo {
+        background: repeating-linear-gradient(90deg, #dcbd7f 0 18px, #cda964 18px 20px);
+        border: 3px solid #8a5a33; border-radius: .8rem; padding: .55rem; color: #3a2a12;
+      }
+      .bamboo h3 { color: #3a2a12; }
+      .price-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+      .price-col { display: grid; gap: .3rem; text-align: center; }
+      .price-col .pw { font-weight: 900; font-size: .92rem; }
+      .price-col .bank { font-size: .72rem; color: #6b5320; }
+      .price-step {
+        border-radius: .45rem; padding: .28rem 0; font-weight: 900; color: #fff; opacity: .45;
+        border: 2px solid transparent; font-size: .95rem;
+      }
+      .price-step.current { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px #3a2a12; }
+      .zone {
+        display: block; width: 100%; text-align: left; background: rgba(255,255,255,.94); color: #17312e;
+        border: 2px solid transparent; border-radius: .8rem; padding: .55rem .6rem; min-height: 2.5rem;
+      }
+      button.zone { cursor: pointer; }
+      .zone.can { border-color: #f2c200; box-shadow: 0 0 0 3px rgba(242,194,0,.55); }
+      .zone.can:hover { background: #fffbe8; }
+      .zone-title { display: block; font-weight: 900; }
+      .zone-desc { display: block; font-size: .8rem; color: #55706a; margin: .1rem 0 .35rem; }
+      .zone-cta { display: block; margin-top: .4rem; font-weight: 900; color: #0f766e; font-size: .88rem; }
+      .occupant { display: inline-flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+      .empty-slot {
+        display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem;
+        border: 2px dashed #a9c4ba; border-radius: 50%; color: #55706a; font-size: .68rem; background: #fff;
+      }
+      .board .token { width: 1.9rem; height: 1.9rem; font-size: .9rem; }
+      .top-zone { flex: 1 1 140px; }
+      .pirate-zone { flex: 1.5 1 210px; }
+      .pirate-slots { display: flex; gap: .6rem; flex-wrap: wrap; }
+      .pirate-slot {
+        flex: 1 1 120px; background: #fdf6e3; border: 2px solid #e3d3a8; border-radius: .7rem;
+        padding: .45rem .5rem; text-align: left; color: #17312e; min-height: 2.5rem;
+      }
+      button.pirate-slot.can { border-color: #f2c200; box-shadow: 0 0 0 3px rgba(242,194,0,.55); cursor: pointer; }
+      .pirate-slot .zone-desc { margin-bottom: .25rem; }
+      .bays { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+      .bay { min-height: 8.2rem; }
+      .bay .ship-docked { display: inline-block; margin-bottom: .35rem; }
+      .board .lane { margin-top: .7rem; }
+      .board .lane:first-of-type { margin-top: 0; }
+      .board .track { height: 58px; border: 1px solid rgba(255,255,255,.5); }
+      .board .slot { color: #17312e; }
+      .board button.slot.can { border-color: #f2c200; box-shadow: 0 0 0 3px rgba(242,194,0,.5); background: #fffbe8; }
+      .ship-marker.edge-r { transform: translateX(-94%); }
+      .ship-marker.edge-l { transform: translateX(-6%); }
+      .ready-list { display: grid; gap: .35rem; margin: .6rem 0; }
+      .ready-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+      .tag.ready-on { background: #d9f2e2; color: #14532d; border-color: #7fc79b; font-weight: 800; }
+      .tag.ready-off { background: var(--surface2); color: var(--dim); }
+      @media (prefers-color-scheme: dark) {
+        .tag.ready-on { background: #14382a; color: #9fe8bd; border-color: #2c6b4c; }
+      }
+      @media (max-width: 640px) {
+        .board { padding: .55rem; border-width: 4px; gap: .55rem; }
+        .board-panel { padding: .6rem; }
+        .zone { padding: .45rem .5rem; }
+        .zone-desc { font-size: .76rem; }
+        .bay { min-height: 7.4rem; }
+        .track .tick { font-size: .55rem; }
+        .board .slot { font-size: .82rem; padding: .18rem .5rem; }
+        .price-step { font-size: .85rem; padding: .2rem 0; }
+      }
       .player-row { display: flex; gap: .6rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--border); }
       .player-row:last-child { border-bottom: none; }
       .player-row.turn { background: var(--surface2); border-radius: .6rem; padding-left: .5rem; padding-right: .5rem; }
@@ -209,7 +318,7 @@
       var WARES = [
         { id: "nutmeg", name: "豆蔻", color: "#8a5a33", payout: 24, crewCosts: [2, 3, 4] },
         { id: "silk", name: "絲綢", color: "#2563eb", payout: 30, crewCosts: [3, 4, 5] },
-        { id: "ginseng", name: "人參", color: "#c0392b", payout: 18, crewCosts: [1, 2, 3] },
+        { id: "ginseng", name: "人參", color: "#a16207", payout: 18, crewCosts: [1, 2, 3] },
         { id: "jade", name: "玉石", color: "#1e8e5a", payout: 36, crewCosts: [3, 4, 5, 5] },
       ];
       var WARE = {};
@@ -226,7 +335,7 @@
       var INSURANCE_PAY = 10;
       var LOAN_GET = 12;
       var LOAN_REPAY = 15;
-      var SEAT_COLORS = ["#c0392b", "#2563eb", "#d99a16", "#1e8e5a", "#7c4dbd"];
+      var SEAT_COLORS = ["#f2c200", "#f97316", "#2563eb", "#262626", "#dc2626"]; // 黃、橘、藍、黑、紅
       var BOT_NAMES = ["海鷗", "燈塔", "浪花", "珊瑚", "貝殼"];
 
       function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
@@ -265,7 +374,7 @@
       function makeHumanSeat(name) {
         return {
           id: uid(), token: uid() + uid(), name: name, isBot: false, botControlled: false,
-          online: true, connState: "online", lastSeenAt: Date.now(), colorIdx: 0,
+          online: true, connState: "online", lastSeenAt: Date.now(), colorIdx: 0, ready: false,
           cash: 30, shares: emptyShares(), encumbered: emptyShares(), passedPlacement: false,
         };
       }
@@ -273,7 +382,7 @@
         var used = state.seats.map(function (s) { return s.name; });
         var name = BOT_NAMES.filter(function (n) { return used.indexOf(n) < 0; })[0] || ("機器人" + state.seats.length);
         var seat = makeHumanSeat(name);
-        seat.isBot = true; seat.online = false; seat.connState = "bot";
+        seat.isBot = true; seat.online = false; seat.connState = "bot"; seat.ready = true;
         return seat;
       }
       function newRoomState(code, targetCount) {
@@ -290,6 +399,12 @@
           nextBotAt: 0,
         };
       }
+      function resetReady(state) {
+        state.seats.forEach(function (s) { s.ready = Boolean(s.isBot); });
+      }
+      function notReadyHumans(state) {
+        return state.seats.filter(function (s) { return !s.isBot && !s.ready; });
+      }
       function resetToLobby(state) {
         state.phase = "lobby"; state.round = 0; state.captainId = null; state.prevCaptainId = null;
         state.auction = null; state.ships = []; state.placements = null; state.placeStage = null;
@@ -300,7 +415,8 @@
         state.seats.forEach(function (s) {
           s.cash = 30; s.shares = emptyShares(); s.encumbered = emptyShares(); s.passedPlacement = false;
         });
-        log(state, "已回到大廳，可以調整人數或重新開始。");
+        resetReady(state);
+        log(state, "已回到大廳，請重新設定並全員準備後再開始。");
       }
       function workersTotal(state) { return state.seats.length === 3 ? 4 : 3; }
       function workersUsed(state, seatId) {
@@ -353,7 +469,7 @@
         state.captainId = null; state.prevCaptainId = null; state.finalScores = null;
         state.seats.forEach(function (s, i) {
           s.colorIdx = i; s.cash = 30; s.shares = emptyShares();
-          s.encumbered = emptyShares(); s.passedPlacement = false;
+          s.encumbered = emptyShares(); s.passedPlacement = false; s.ready = Boolean(s.isBot);
         });
         var pool = [];
         WARES.forEach(function (w) { for (var i = 0; i < 3; i++) pool.push(w.id); });
@@ -989,27 +1105,64 @@
             if (state.phase !== "lobby") throw new Error("對局進行中不能改人數");
             var n = Number(args.count);
             if (n < 3 || n > 5) throw new Error("人數須為 3～5");
-            state.targetCount = n;
+            if (n !== state.targetCount) {
+              state.targetCount = n;
+              resetReady(state);
+              log(state, "房主把目標人數改為 " + n + " 人，全員準備狀態已重置，請重新準備。");
+            }
             return;
           }
           case "setVariant": {
             requireHost(state, seat);
             if (state.phase !== "lobby") throw new Error("對局進行中不能改變體規則");
-            state.pirateKickVariant = Boolean(args.kick);
-            log(state, "房主" + (state.pirateKickVariant ? "開啟" : "關閉") + "海盜踢人變體規則。");
+            if (state.pirateKickVariant !== Boolean(args.kick)) {
+              state.pirateKickVariant = Boolean(args.kick);
+              resetReady(state);
+              log(state, "房主" + (state.pirateKickVariant ? "開啟" : "關閉") + "海盜踢人變體規則，全員準備狀態已重置，請重新準備。");
+            }
             return;
           }
           case "fillBots": {
             requireHost(state, seat);
             if (state.phase !== "lobby") throw new Error("對局進行中不能補機器人");
             while (state.seats.length < state.targetCount) state.seats.push(makeBotSeat(state));
-            log(state, "已用機器人補滿 " + state.targetCount + " 人。");
+            resetReady(state);
+            log(state, "已用機器人補滿 " + state.targetCount + " 人，全員準備狀態已重置，請重新準備。");
             return;
           }
           case "removeBots": {
             requireHost(state, seat);
             if (state.phase !== "lobby") throw new Error("對局進行中不能移除機器人");
             state.seats = state.seats.filter(function (s) { return !s.isBot; });
+            resetReady(state);
+            return;
+          }
+          case "setBotCount": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能改機器人數量");
+            var want = Math.floor(Number(args.count));
+            if (!(want >= 0 && want <= 4)) throw new Error("機器人數量須為 0～4");
+            var humans = state.seats.filter(function (s) { return !s.isBot; }).length;
+            if (humans + want > 5) throw new Error("真人 " + humans + " 人加機器人 " + want + " 名會超過 5 人上限");
+            var botsNow = state.seats.filter(function (s) { return s.isBot; }).length;
+            if (want === botsNow) return;
+            while (state.seats.filter(function (s) { return s.isBot; }).length < want) {
+              state.seats.push(makeBotSeat(state));
+            }
+            while (state.seats.filter(function (s) { return s.isBot; }).length > want) {
+              for (var bi = state.seats.length - 1; bi >= 0; bi--) {
+                if (state.seats[bi].isBot) { state.seats.splice(bi, 1); break; }
+              }
+            }
+            resetReady(state);
+            log(state, "房主把機器人補位改為 " + want + " 名（機器人自動準備），全員準備狀態已重置，請重新準備。");
+            return;
+          }
+          case "ready": {
+            if (state.phase !== "lobby") throw new Error("只有在準備階段可以切換準備狀態");
+            if (seat.isBot) throw new Error("機器人自動視為已準備");
+            seat.ready = args.ready == null ? !seat.ready : Boolean(args.ready);
+            log(state, seat.name + (seat.ready ? " 已準備好。" : " 取消準備。"));
             return;
           }
           case "kick": {
@@ -1032,8 +1185,14 @@
           case "start": {
             requireHost(state, seat);
             if (state.phase !== "lobby") throw new Error("對局已經開始");
-            if (args.fill) {
-              while (state.seats.length < state.targetCount) state.seats.push(makeBotSeat(state));
+            if (state.seats.length !== state.targetCount) {
+              throw new Error("目前 " + state.seats.length + " 人，設定人數 " + state.targetCount +
+                " 人；請補機器人、等朋友加入，或調整設定人數後再開始");
+            }
+            var waiting = notReadyHumans(state);
+            if (waiting.length) {
+              throw new Error("還沒準備好：" + waiting.map(function (s) { return s.name; }).join("、") +
+                "。全員準備後才能開始");
             }
             startGame(state);
             return;
@@ -1195,7 +1354,7 @@
               shareCount: unencumberedCount(s) + encumberedCount(s),
               encumberedCount: encumberedCount(s),
               workersLeft: state.phase === "lobby" ? null : workersLeft(state, s),
-              passedPlacement: s.passedPlacement,
+              passedPlacement: s.passedPlacement, ready: Boolean(s.ready || s.isBot),
             };
           }),
           me: {
@@ -1247,10 +1406,12 @@
         return view.seats.filter(function (x) { return x.id === id; })[0] || null;
       }
       function tokenHtml(view, seatId) {
-        var s = seatOf(view, seatId);
+        var idx = -1, s = null;
+        view.seats.forEach(function (x, i) { if (x.id === seatId) { idx = i; s = x; } });
         if (!s) return "";
-        return '<span class="token" style="background:' + SEAT_COLORS[s.colorIdx % 5] + '">' +
-          esc(s.name.slice(0, 1)) + "</span>";
+        var fg = idx % 5 === 0 ? "#422006" : "#fff";
+        return '<span class="token" title="' + esc(s.name) + '" style="background:' +
+          SEAT_COLORS[idx % 5] + ";color:" + fg + '">' + esc(s.name.slice(0, 1)) + "</span>";
       }
       // host plumbing
       function hostSeat() { return client.state ? seatById(client.state, client.mySeatId) : null; }
@@ -1641,7 +1802,9 @@
         return '<details class="rules panel mt"' + (ui.rulesOpen ? " open" : "") + ' id="rulesBox">' +
           "<summary>規則與棋盤數值</summary>" +
           '<p class="small-text">3～5 人，約 60 分鐘。每人起始 30 元、秘密股票 2 張；3 人局每人 4 名工人，4～5 人局 3 名。' +
-          "現金公開；股票種類只有本人看得到（貸款張數公開）。任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元。</p>" +
+          "現金公開；股票種類只有本人看得到（貸款張數公開）。開局前在準備室由房主設定人數、機器人補位與海盜踢人變體，" +
+          "每位真人按「我準備好了」（可取消），機器人自動準備；全員準備且人數達到設定後房主才能開始，房主改設定會重置準備狀態。" +
+          "任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元。</p>" +
           '<p class="small-text"><b>每航程：</b>A 競標船長（出價至少 1 元或 PASS，PASS 後退出；上限為現金＋每張未貸款股票可貸 12 元）。' +
           "船長可買 1 張股票（依黑市價，低於 5 元以 5 元買），選 3 種貨物裝船，把 9 步分配給 3 艘船（每艘 0～5）。" +
           "B 派人→擲骰交替 3 次（3 人局第 1 次擲骰前多派一輪）；派人由船長起順時針，放置時立刻付費（保險公司例外），" +
@@ -1730,6 +1893,13 @@
           if (s.id === view.captainId) tags += ' <span class="tag">船長</span>';
           if (s.id === client.mySeatId) tags += ' <span class="tag">你</span>';
           if (view.phase === "auction" && view.auction && view.auction.passed[s.id]) tags += ' <span class="tag">已 PASS</span>';
+          if (view.phase === "lobby") {
+            tags += s.isBot
+              ? ' <span class="tag ready-on">已準備（機器人）</span>'
+              : s.ready
+                ? ' <span class="tag ready-on">已準備</span>'
+                : ' <span class="tag ready-off">未準備</span>';
+          }
           var controls = "";
           if (isHost && s.id !== view.hostSeatId && !s.isBot) {
             if (view.phase === "lobby") {
@@ -1754,19 +1924,6 @@
             "</div>" + controls + "</div>";
         }).join("") + "</section>";
       }
-      function priceHtml(view) {
-        return '<div class="price-table">' + WARES.map(function (w) {
-          var idx = view.prices[w.id];
-          var track = PRICE_STEPS.map(function (_, i) {
-            return '<span class="' + (i <= idx ? "on" : "") + '"></span>';
-          }).join("");
-          return '<div class="price-cell" style="color:' + w.color + '">' +
-            '<div class="ware-name">' + w.name + '</div><div class="price">' + PRICE_STEPS[idx] + "</div>" +
-            '<div class="price-track">' + track + "</div>" +
-            '<div class="small-text muted">銀行剩 ' + view.bankShares[w.id] + " 張</div></div>";
-        }).join("") + "</div>" +
-        '<p class="muted small-text" style="margin:.4rem 0 0">黑市價格表 0 → 5 → 10 → 20 → 30；任一貨物到 30 遊戲結束。</p>';
-      }
       function dieHtml(wareId, value) {
         var pips = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
         var cells = "";
@@ -1774,89 +1931,163 @@
         return '<div class="die-wrap"><div class="die" style="background:' + WARE[wareId].color + '">' + cells +
           "</div>" + WARE[wareId].name + " " + value + " 點</div>";
       }
-      function boardHtml(view) {
-        var h = '<section class="panel"><h2 class="sec serif">黑市價格</h2>' + priceHtml(view);
-        if (view.lastDice) {
-          h += '<h2 class="sec serif mt">第 ' + view.lastDice.round + ' 次擲骰結果</h2><div class="dice-row">' +
-            Object.keys(view.lastDice.dice).map(function (wid) { return dieHtml(wid, view.lastDice.dice[wid]); }).join("") + "</div>";
+      function mySpotMap(view) {
+        var map = {};
+        (view.mySpots || []).forEach(function (sp) { map[sp.id] = sp; });
+        return map;
+      }
+      function canPlaceSpot(view, spot) {
+        return Boolean(spot && spot.affordable && view.phase === "place" && view.turnSeatId === client.mySeatId);
+      }
+      function occupantHtml(view, seatId) {
+        if (!seatId) return '<span class="empty-slot">空位</span>';
+        return '<span class="occupant">' + tokenHtml(view, seatId) + "<b>" + esc(seatName(view, seatId)) + "</b></span>";
+      }
+      function zoneCta(spot) {
+        return '<span class="zone-cta">派工人到這裡' +
+          (spot.kind === "insurance" ? "（領 10 元）" : spot.blind ? "（盲人旅客）" : "（付 " + spot.cost + " 元）") + "</span>";
+      }
+      function zoneHtml(view, title, desc, occupantId, spot, cls, extra) {
+        var inner = '<span class="zone-title">' + esc(title) + '</span><span class="zone-desc">' + esc(desc) + "</span>" +
+          (extra || "") + occupantHtml(view, occupantId);
+        if (canPlaceSpot(view, spot)) {
+          return '<button class="zone can ' + (cls || "") + '" data-act="place" data-spot="' + spot.id + '">' +
+            inner + zoneCta(spot) + "</button>";
         }
-        if (view.ships.length) {
-          h += '<h2 class="sec serif mt">航道（0～13，超過 13 入港）</h2>';
-          var mySpotByWare = {};
-          (view.mySpots || []).forEach(function (sp) { if (sp.kind === "crew") mySpotByWare[sp.ware] = sp; });
-          h += view.ships.map(function (ship) {
-            var w = WARE[ship.ware];
-            var pct = Math.min(13, Math.max(0, ship.pos)) / 13 * 92 + 4;
-            var statusText = ship.status === "port" ? "港口 " + ship.destLetter
-              : ship.status === "yard" ? "修船區 " + ship.destLetter
-              : ship.status === "plundered" ? "遭搶劫" : "航程 " + ship.pos;
-            var ticks = "";
-            for (var i = 0; i <= 13; i++) {
-              ticks += '<span class="tick" style="left:' + (i / 13 * 92 + 4) + '%">' + i + "</span>";
+        return '<div class="zone ' + (cls || "") + '">' + inner + "</div>";
+      }
+      function priceBoardHtml(view) {
+        var cols = WARES.map(function (w) {
+          var idx = view.prices[w.id];
+          var cells = "";
+          for (var i = PRICE_STEPS.length - 1; i >= 0; i--) {
+            cells += '<div class="price-step' + (i === idx ? " current" : "") + '" style="background:' + w.color + '">' +
+              PRICE_STEPS[i] + (i === idx ? " ●" : "") + "</div>";
+          }
+          return '<div class="price-col"><div class="pw">' + w.name + "</div>" + cells +
+            '<div class="bank">銀行剩 ' + view.bankShares[w.id] + " 張</div></div>";
+        }).join("");
+        return '<div class="board-price"><div class="bamboo"><h3 class="serif">黑市價格表</h3>' +
+          '<div class="price-board">' + cols + "</div>" +
+          '<div class="bank" style="text-align:center;margin-top:.35rem">任一貨物漲到 30 遊戲結束</div></div></div>';
+      }
+      function laneTicks() {
+        var ticks = "";
+        for (var i = 0; i <= 13; i++) {
+          ticks += '<span class="tick" style="left:' + ((i + 0.5) / 14 * 100) + '%">' + i + "</span>";
+        }
+        return ticks;
+      }
+      function lanesHtml(view, spots) {
+        var h = '<div class="board-lanes"><h3 class="serif">航道 0～13（超過 13 入港・停在 13 小心海盜）</h3>';
+        if (!view.ships.length) {
+          for (var n = 1; n <= 3; n++) {
+            h += '<div class="lane"><div class="lane-head"><span class="tag">平底船 ' + n + '</span>' +
+              '<span class="tag">等待船長裝船</span></div>' +
+              '<div class="track"><div class="danger-zone"></div>' + laneTicks() + "</div></div>";
+          }
+          return h + "</div>";
+        }
+        h += view.ships.map(function (ship) {
+          var w = WARE[ship.ware];
+          var pct = (Math.min(13, Math.max(0, ship.pos)) + 0.5) / 14 * 100;
+          var statusText = ship.status === "port" ? "港口 " + ship.destLetter
+            : ship.status === "yard" ? "修船區 " + ship.destLetter
+            : ship.status === "plundered" ? "遭搶劫" : "航程 " + ship.pos;
+          var edge = ship.pos >= 12 ? " edge-r" : ship.pos <= 1 ? " edge-l" : "";
+          var crewSlots = w.crewCosts.map(function (cost, i) {
+            var occupant = ship.crew[i];
+            if (occupant) {
+              return '<span class="slot filled">' + tokenHtml(view, occupant) + esc(seatName(view, occupant)) + "</span>";
             }
-            var crewSlots = w.crewCosts.map(function (cost, i) {
-              var occupant = ship.crew[i];
-              if (occupant) {
-                return '<span class="slot filled">' + tokenHtml(view, occupant) + esc(seatName(view, occupant)) + "</span>";
-              }
-              var sp = mySpotByWare[ship.ware];
-              var isNext = i === ship.crew.length;
-              if (sp && sp.affordable && isNext && view.turnSeatId === client.mySeatId) {
-                return '<button class="slot can" data-act="place" data-spot="crew:' + ship.ware + '">派船員 ' +
-                  (sp.blind ? "（盲人旅客）" : cost + " 元") + "</button>";
-              }
-              return '<span class="slot">船員格 ' + cost + " 元</span>";
-            }).join("");
-            return '<div class="lane"><div class="lane-head">' +
-              '<span class="ware-chip" style="background:' + w.color + '">' + w.name + "船</span>" +
-              '<span class="tag">' + statusText + '</span>' +
-              '<span class="tag">總薪水 ' + w.payout + " 元</span>" +
-              (ship.crew.length ? '<span class="tag">入港每人 ' + Math.floor(w.payout / ship.crew.length) + " 元</span>" : "") +
-              '</div><div class="track"><div class="danger-zone"></div>' + ticks +
-              '<div class="ship-marker" style="left:' + pct + '%">' + w.name + " " +
-              (ship.status === "sailing" ? ship.pos : statusText) + "</div></div>" +
-              '<div class="crew-row">' + crewSlots + "</div></div>";
+            var sp = spots["crew:" + ship.ware];
+            if (canPlaceSpot(view, sp) && i === ship.crew.length) {
+              return '<button class="slot can" data-act="place" data-spot="crew:' + ship.ware + '">派船員 ' +
+                (sp.blind ? "（盲人旅客）" : cost + " 元") + "</button>";
+            }
+            return '<span class="slot">船員格 ' + cost + " 元</span>";
           }).join("");
+          return '<div class="lane"><div class="lane-head">' +
+            '<span class="ware-chip" style="background:' + w.color + '">' + w.name + "船</span>" +
+            '<span class="tag">' + statusText + '</span>' +
+            '<span class="tag">總薪水 ' + w.payout + " 元</span>" +
+            (ship.crew.length ? '<span class="tag">入港每人 ' + Math.floor(w.payout / ship.crew.length) + " 元</span>" : "") +
+            '</div><div class="track"><div class="danger-zone"></div>' + laneTicks() +
+            '<div class="ship-marker' + edge + '" style="left:' + pct + "%;background:" + w.color + '">' + w.name + " " +
+            (ship.status === "sailing" ? ship.pos : statusText) + "</div></div>" +
+            '<div class="crew-row">' + crewSlots + "</div></div>";
+        }).join("");
+        return h + "</div>";
+      }
+      function baysHtml(view, spots, kind) {
+        var p = view.placements;
+        var isPort = kind === "port";
+        var cards = PORT_YARD.map(function (py) {
+          var docked = view.ships.filter(function (sh) {
+            return sh.status === kind && sh.destLetter === py.letter;
+          })[0];
+          var extra = docked
+            ? '<span class="ware-chip ship-docked" style="background:' + WARE[docked.ware].color + '">' +
+              WARE[docked.ware].name + "船停靠</span><br>"
+            : "";
+          return zoneHtml(view, (isPort ? "港口 " : "修船區 ") + py.letter,
+            "費用 " + py.cost + " 元・有船收益 " + py.payout + " 元",
+            p ? p[kind][py.letter] : null, spots[kind + ":" + py.letter], "bay", extra);
+        }).join("");
+        return '<div class="' + (isPort ? "board-port" : "board-yard") + '"><h3 class="serif">' +
+          (isPort ? "港口區" : "修船區") + '</h3><div class="bays">' + cards + "</div></div>";
+      }
+      function pirateHtml(view, spots) {
+        var p = view.placements;
+        var occupants = p ? p.pirate : [null, null];
+        var nextIdx = occupants[0] ? 1 : 0;
+        var labels = ["海盜船長（船頭）・5 元", "海盜（船尾）・5 元"];
+        var slots = occupants.map(function (occupantId, i) {
+          var inner = '<span class="zone-title" style="font-size:.92rem">' + labels[i] + "</span>" +
+            occupantHtml(view, occupantId);
+          if (!occupantId && i === nextIdx && canPlaceSpot(view, spots.pirate)) {
+            return '<button class="pirate-slot can" data-act="place" data-spot="pirate">' + inner + zoneCta(spots.pirate) + "</button>";
+          }
+          return '<div class="pirate-slot">' + inner + "</div>";
+        }).join("");
+        return '<div class="zone pirate-zone"><span class="zone-title">海盜船</span>' +
+          '<span class="zone-desc">停在 13 的船可偷渡・最後停 13 搶劫平分總薪水</span>' +
+          '<div class="pirate-slots">' + slots + "</div></div>";
+      }
+      function boardHtml(view) {
+        var spots = mySpotMap(view);
+        var p = view.placements;
+        var legend = view.seats.map(function (seat) {
+          return '<span class="lg">' + tokenHtml(view, seat.id) + esc(seat.name) + "</span>";
+        }).join("");
+        var h = '<section class="panel board-panel"><div class="board-head">' +
+          '<h2 class="sec serif">遊戲板塊</h2><div class="board-legend">' + legend + "</div></div>";
+        if (view.lastDice) {
+          h += '<div class="dice-row">' + Object.keys(view.lastDice.dice).map(function (wid) {
+            return dieHtml(wid, view.lastDice.dice[wid]);
+          }).join("") + '<span class="muted small-text">第 ' + view.lastDice.round + " 次擲骰</span></div>";
         }
-        if (view.placements) h += spotsHtml(view);
+        h += '<div class="board">' + priceBoardHtml(view) +
+          '<div class="board-top">' +
+          zoneHtml(view, "大領航員 ±2", "費用 " + PILOT_LARGE_COST + " 元・第 3 次擲骰前移動",
+            p ? p.pilotLarge : null, spots.pilotLarge, "top-zone") +
+          zoneHtml(view, "小領航員 ±1", "費用 " + PILOT_SMALL_COST + " 元・先移動 1 步",
+            p ? p.pilotSmall : null, spots.pilotSmall, "top-zone") +
+          pirateHtml(view, spots) +
+          "</div>" +
+          lanesHtml(view, spots) +
+          baysHtml(view, spots, "port") +
+          '<div class="board-insurance">' +
+          zoneHtml(view, "保險公司", "立刻領 " + INSURANCE_PAY + " 元・修船費由你支付",
+            p ? p.insurance : null, spots.insurance, "") +
+          "</div>" +
+          baysHtml(view, spots, "yard") +
+          "</div>";
+        if (view.phase === "place" && view.turnSeatId === client.mySeatId) {
+          h += '<p class="small-text" style="margin:.6rem 0 0"><b>輪到你派人：</b>直接點板塊上黃框的地點放置工人，或用下方行動區的按鈕。</p>';
+        }
         h += "</section>";
         return h;
-      }
-      function spotCard(view, title, desc, occupantId, spot) {
-        var inner = "<h4>" + esc(title) + "</h4><div class=\"small-text muted\">" + esc(desc) + "</div>" +
-          (occupantId ? '<div class="row" style="margin-top:.35rem">' + tokenHtml(view, occupantId) + "<b>" + esc(seatName(view, occupantId)) + "</b></div>" : "");
-        if (spot && spot.affordable && view.turnSeatId === client.mySeatId) {
-          return '<button class="spot-card can" data-act="place" data-spot="' + spot.id + '">' + inner +
-            '<div style="margin-top:.35rem;font-weight:800">派工人到這裡' +
-            (spot.kind === "insurance" ? "（領 10 元）" : spot.blind ? "（盲人旅客）" : "（付 " + spot.cost + " 元）") +
-            "</div></button>";
-        }
-        return '<div class="spot-card">' + inner + "</div>";
-      }
-      function spotsHtml(view) {
-        var p = view.placements;
-        var mySpots = {};
-        (view.mySpots || []).forEach(function (sp) { mySpots[sp.id] = sp; });
-        var cards = [];
-        PORT_YARD.forEach(function (py) {
-          var portShip = view.ships.filter(function (s) { return s.status === "port" && s.destLetter === py.letter; })[0];
-          cards.push(spotCard(view, "港口 " + py.letter,
-            "付 " + py.cost + " 元・有船得 " + py.payout + " 元" + (portShip ? "・已停" + WARE[portShip.ware].name + "船" : ""),
-            p.port[py.letter], mySpots["port:" + py.letter]));
-        });
-        PORT_YARD.forEach(function (py) {
-          var yardShip = view.ships.filter(function (s) { return s.status === "yard" && s.destLetter === py.letter; })[0];
-          cards.push(spotCard(view, "修船區 " + py.letter,
-            "付 " + py.cost + " 元・有船得 " + py.payout + " 元" + (yardShip ? "・已停" + WARE[yardShip.ware].name + "船" : ""),
-            p.yard[py.letter], mySpots["yard:" + py.letter]));
-        });
-        var pirateNext = p.pirate[0] ? 1 : 0;
-        cards.push(spotCard(view, "海盜船長（船頭）", "付 " + PIRATE_COST + " 元・偷渡／搶劫先選", p.pirate[0], pirateNext === 0 ? mySpots.pirate : null));
-        cards.push(spotCard(view, "海盜（船尾）", "付 " + PIRATE_COST + " 元・第二順位", p.pirate[1], pirateNext === 1 ? mySpots.pirate : null));
-        cards.push(spotCard(view, "小領航員 ±1", "付 " + PILOT_SMALL_COST + " 元・第 3 次擲骰前移動 1 艘船 1 步", p.pilotSmall, mySpots.pilotSmall));
-        cards.push(spotCard(view, "大領航員 ±2", "付 " + PILOT_LARGE_COST + " 元・移動 1 艘 2 步或 2 艘各 1 步", p.pilotLarge, mySpots.pilotLarge));
-        cards.push(spotCard(view, "保險公司", "立刻領 " + INSURANCE_PAY + " 元・修船費由你支付", p.insurance, mySpots.insurance));
-        return '<h2 class="sec serif mt">派人地點</h2><div class="spots-grid">' + cards.join("") + "</div>";
       }
       function myAssetsHtml(view) {
         if (view.phase === "lobby") return "";
@@ -1887,10 +2118,10 @@
       function ledgerHtml(view) {
         if (!view.settle) return "";
         var mine = view.settle.ledger[client.mySeatId] || [];
-        var all = view.seats.map(function (s) {
-          var lines = view.settle.ledger[s.id] || [];
+        var all = view.seats.map(function (seat) {
+          var lines = view.settle.ledger[seat.id] || [];
           var total = lines.reduce(function (n, l) { return n + l.amount; }, 0);
-          return { seat: s, lines: lines, total: total };
+          return { seat: seat, lines: lines, total: total };
         });
         return '<section class="panel"><h2 class="sec serif">本航程結算</h2>' +
           (mine.length ? mine.map(function (l) {
@@ -1906,20 +2137,73 @@
         var h = '<section class="panel"><h2 class="sec serif">行動</h2>';
         if (view.phase === "lobby") {
           var isHost = client.mode === "host";
+          var humans = view.seats.filter(function (x) { return !x.isBot; });
+          var bots = view.seats.filter(function (x) { return x.isBot; });
+          var notReady = humans.filter(function (x) { return !x.ready; });
+          var meSeat = seatOf(view, meId);
+          var countOk = view.seats.length === view.targetCount;
+          var canStart = isHost && countOk && notReady.length === 0;
+          var reasons = [];
+          if (view.seats.length < view.targetCount) {
+            reasons.push("人數還差 " + (view.targetCount - view.seats.length) + " 人（目前 " + view.seats.length +
+              "／設定 " + view.targetCount + " 人）：等朋友加入、補機器人，或調低設定人數");
+          } else if (view.seats.length > view.targetCount) {
+            reasons.push("目前 " + view.seats.length + " 人超過設定 " + view.targetCount +
+              " 人：請調高設定人數，或減少機器人／移出玩家");
+          }
+          if (notReady.length) {
+            reasons.push("還沒準備好：" + notReady.map(function (x) { return x.name; }).join("、"));
+          }
           h += "<p>房間碼 <b style=\"font-size:1.3rem;letter-spacing:.2em\">" + esc(view.code) + "</b></p>" +
-            "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入。對局時房主請保持頁面開啟。</p>" +
-            "<p>目前 " + view.seats.length + " 人，目標 " + view.targetCount + " 人（3～5 人可開始）。" +
-            "海盜踢人變體：" + (view.pirateKickVariant ? "<b>開啟</b>" : "<b>關閉</b>") + "。</p>";
+            "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入。對局時房主請保持頁面開啟。" +
+            "全員準備好、且人數達到設定後，房主才能開始遊戲。</p>";
           if (isHost) {
-            h += '<label class="lbl">目標人數</label>' + countRowHtml(view.targetCount, "lobbyCount") +
+            h += '<h3 class="serif" style="margin:.8rem 0 .2rem">遊戲設定（房主）</h3>' +
+              '<label class="lbl">玩家人數</label>' + countRowHtml(view.targetCount, "lobbyCount") +
+              '<label class="lbl">機器人補位（自動準備）</label>' +
+              '<div class="row"><span class="stepper">' +
+              '<button data-act="botStep" data-d="-1" aria-label="減少機器人"' + (bots.length <= 0 ? " disabled" : "") + ">−</button>" +
+              "<b>" + bots.length + " 名</b>" +
+              '<button data-act="botStep" data-d="1" aria-label="增加機器人"' +
+              (humans.length + bots.length >= 5 ? " disabled" : "") + ">＋</button></span>" +
+              '<span class="small-text muted">真人 ' + humans.length + "＋機器人 " + bots.length +
+              "＝" + view.seats.length + "／設定 " + view.targetCount + " 人</span></div>" +
               '<label class="check-row"><input type="checkbox" id="lobbyKickVariant"' + (view.pirateKickVariant ? " checked" : "") + ">" +
               "<span><b>海盜踢人變體</b>（船滿時可踢一人下水）</span></label>" +
-              '<div class="row mt"><button class="btn" data-act="fillBots">機器人補滿</button>' +
-              '<button class="btn" data-act="removeBots">移除機器人</button></div>' +
-              '<div class="row mt"><button class="btn primary" data-act="startFill">開始遊戲（不足自動補機器人）</button>' +
-              '<button class="btn" data-act="startNoFill"' + (view.seats.length < 3 ? " disabled" : "") + ">只用真人開始</button></div>";
+              '<p class="small-text muted">更改人數、機器人數量或變體規則時，全員準備狀態會重置，請大家重新按準備。</p>';
           } else {
-            h += '<p class="muted">等待房主開始遊戲…</p>';
+            h += "<p>設定：<b>" + view.targetCount + " 人</b>（真人 " + humans.length + "＋機器人 " + bots.length +
+              "），海盜踢人變體<b>" + (view.pirateKickVariant ? "開啟" : "關閉") + "</b>。設定由房主調整，變更時準備狀態會重置。</p>";
+          }
+          h += '<h3 class="serif" style="margin:.8rem 0 .2rem">準備狀態</h3><div class="ready-list">' +
+            view.seats.map(function (seat) {
+              var cl = connLabel(seat);
+              return '<div class="ready-row">' + tokenHtml(view, seat.id) + "<b>" + esc(seat.name) + "</b>" +
+                (seat.id === view.hostSeatId ? '<span class="tag">房主</span>' : "") +
+                (seat.id === meId ? '<span class="tag">你</span>' : "") +
+                '<span class="dot ' + cl[0] + '"></span><span class="small-text muted">' + cl[1] + "</span>" +
+                (seat.isBot
+                  ? '<span class="tag ready-on">已準備（機器人）</span>'
+                  : seat.ready
+                    ? '<span class="tag ready-on">已準備</span>'
+                    : '<span class="tag ready-off">未準備</span>') +
+                "</div>";
+            }).join("") + "</div>";
+          if (meSeat && !meSeat.isBot) {
+            h += meSeat.ready
+              ? '<button class="btn" data-act="readyToggle" data-ready="0">取消準備</button>'
+              : '<button class="btn primary" data-act="readyToggle" data-ready="1">我準備好了</button>';
+          }
+          if (isHost) {
+            h += '<div class="row mt"><button class="btn primary" data-act="startGame"' +
+              (canStart ? "" : " disabled") + ">開始遊戲</button></div>" +
+              (canStart
+                ? '<p class="small-text"><b>全員準備完成，可以開始！</b></p>'
+                : '<p class="small-text muted">還不能開始：' + esc(reasons.join("；")) + "。</p>");
+          } else {
+            h += reasons.length
+              ? '<p class="small-text muted">等待開始：' + esc(reasons.join("；")) + "。</p>"
+              : '<p class="small-text"><b>全員準備完成，等待房主開始遊戲…</b></p>';
           }
         } else if (view.phase === "auction") {
           var a = view.auction;
@@ -1975,7 +2259,16 @@
             if (view.blindEligible) {
               h += '<p style="color:var(--brass)"><b>盲人旅客：</b>你的現金加可貸款總額不足以派到最便宜地點，可支付全部現金派到任何地點（保險公司除外）。</p>';
             }
-            h += '<button class="btn danger" data-act="passPlace">不派人（本航程不再派人）</button>';
+            var affordSpots = (view.mySpots || []).filter(function (sp) { return sp.affordable; });
+            if (affordSpots.length) {
+              h += '<p class="small-text muted">點下方板塊的黃框地點，或用這裡的按鈕派人：</p><div class="row">' +
+                affordSpots.map(function (sp) {
+                  return '<button class="btn small" data-act="place" data-spot="' + sp.id + '">' + esc(sp.label) +
+                    (sp.kind === "insurance" ? "（領 10 元）" : sp.blind ? "（盲人旅客）" : "（付 " + sp.cost + " 元）") +
+                    "</button>";
+                }).join("") + "</div>";
+            }
+            h += '<div class="row mt"><button class="btn danger" data-act="passPlace">不派人（本航程不再派人）</button></div>';
           }
         } else if (view.phase === "roll") {
           h += "<p>第 " + (view.diceRound + 1) + " 次擲骰，由船長 <b>" + esc(seatName(view, view.captainId)) + "</b> 擲骰移動平底船。</p>";
@@ -2061,8 +2354,11 @@
             h += '<div class="row mt"><button class="btn primary" data-act="abort">回到大廳再來一局</button></div>';
           }
         }
-        // room controls
-        h += '<div class="row mt" style="border-top:1px solid var(--border);padding-top:.8rem">';
+        h += "</section>";
+        return h;
+      }
+      function roomControlsHtml(view) {
+        var h = '<section class="panel"><h2 class="sec serif">房間</h2><div class="row">';
         if (client.mode === "host" && view.phase !== "lobby" && view.phase !== "finished") {
           h += ui.confirmAbort
             ? '<button class="btn danger" data-act="abort">確認中止對局回大廳</button><button class="btn" data-act="cancelAbort">取消</button>'
@@ -2071,8 +2367,7 @@
         h += ui.confirmLeave
           ? '<button class="btn danger" data-act="leave">確認離開' + (client.mode === "host" ? "（房間將關閉）" : "") + '</button><button class="btn" data-act="cancelLeave">取消</button>'
           : '<button class="btn" data-act="confirmLeave">離開房間</button>';
-        h += "</div></section>";
-        return h;
+        return h + "</div></section>";
       }
       function logHtml(view) {
         var items = [];
@@ -2091,7 +2386,7 @@
       }
       function phaseTitle(view) {
         switch (view.phase) {
-          case "lobby": return "大廳・等待玩家加入";
+          case "lobby": return "準備室・設定與全員準備";
           case "auction": return "第 " + view.round + " 航程・A 競標船長";
           case "captainBuy": return "第 " + view.round + " 航程・船長買股票";
           case "captainLoad": return "第 " + view.round + " 航程・船長裝船";
@@ -2108,7 +2403,11 @@
       function renderGame() {
         var view = client.view;
         if (!view) return;
-        var turnText = view.phase === "lobby" || view.phase === "finished" || view.phase === "settle"
+        var lobbyHumans = view.seats.filter(function (x) { return !x.isBot; });
+        var lobbyReady = lobbyHumans.filter(function (x) { return x.ready; }).length;
+        var turnText = view.phase === "lobby"
+          ? "真人準備 " + lobbyReady + "／" + lobbyHumans.length + "（機器人自動準備）"
+          : view.phase === "finished" || view.phase === "settle"
           ? ""
           : view.turnSeatId === client.mySeatId
             ? "輪到你行動！"
@@ -2123,11 +2422,11 @@
           '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
           (turnText ? "<b>" + esc(turnText) + "</b>" : "") + "</div></div>" +
           connWarn +
+          '<div class="action-sticky">' + actionHtml(view) + "</div>" +
           '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
-          '<div class="ga-action">' + actionHtml(view) + "</div>" +
           '<div class="ga-side">' + playersHtml(view) + myAssetsHtml(view) +
           (view.phase === "settle" || view.phase === "finished" ? ledgerHtml(view) : "") +
-          logHtml(view) + "</div>" +
+          logHtml(view) + roomControlsHtml(view) + "</div>" +
           '<div class="ga-rules">' + rulesHtml() + "</div></div></div>";
         document.getElementById("app").innerHTML = h;
         var logBox = document.getElementById("logBox");
@@ -2175,10 +2474,13 @@
           case "quickSolo": quickSolo(); break;
           case "joinRoom": joinRoom(ui.joinCode, false); break;
           case "lobbyCount": act("setTarget", { count: Number(btn.getAttribute("data-n")) }); break;
-          case "fillBots": act("fillBots", {}); break;
-          case "removeBots": act("removeBots", {}); break;
-          case "startFill": act("start", { fill: true }); break;
-          case "startNoFill": act("start", { fill: false }); break;
+          case "botStep": {
+            var botNow = view.seats.filter(function (x) { return x.isBot; }).length;
+            act("setBotCount", { count: botNow + Number(btn.getAttribute("data-d")) });
+            break;
+          }
+          case "readyToggle": act("ready", { ready: btn.getAttribute("data-ready") === "1" }); break;
+          case "startGame": act("start", {}); break;
           case "kick": act("kick", { seatId: btn.getAttribute("data-seat") }); break;
           case "trustee": act("trustee", { seatId: btn.getAttribute("data-seat"), on: btn.getAttribute("data-on") === "1" }); break;
           case "bid": {
