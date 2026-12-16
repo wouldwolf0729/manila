@@ -370,6 +370,16 @@
       var LOAN_REPAY = 15;
       var SEAT_COLORS = ["#f2c200", "#f97316", "#2563eb", "#262626", "#dc2626"]; // 黃、橘、藍、黑、紅
       var BOT_NAMES = ["海鷗", "燈塔", "浪花", "珊瑚", "貝殼"];
+      var BOT_DIFFICULTIES = [
+        { id: "easy", label: "簡單", desc: "隨機出價與派工，常高估出價或放錯位置，適合新手練習。" },
+        { id: "medium", label: "中等", desc: "會看自己的股票與船位做基本判斷（原本的機器人強度）。" },
+        { id: "hard", label: "困難", desc: "依期望值競標與派工，評估海盜、領航員與保險的價值。" },
+        { id: "expert", label: "專家", desc: "精算骰子機率、股票增值與貸款成本，並針對領先者佈局。" },
+      ];
+      function botDifficultyLabel(id) {
+        var d = BOT_DIFFICULTIES.filter(function (x) { return x.id === id; })[0];
+        return d ? d.label : "中等";
+      }
 
       function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
       function makeCode() {
@@ -422,7 +432,7 @@
         return {
           code: code, targetCount: targetCount || 4, phase: "lobby", hostSeatId: null,
           seats: [], log: [], messages: [], round: 0, gameNo: 0,
-          pirateKickVariant: true, countdownEndsAt: null,
+          pirateKickVariant: true, botDifficulty: "medium", countdownEndsAt: null,
           prices: { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 },
           bankShares: { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 },
           captainId: null, prevCaptainId: null,
@@ -538,7 +548,7 @@
         });
         state.bankShares = {};
         WARES.forEach(function (w) { state.bankShares[w.id] = 5 - dealt[w.id]; });
-        log(state, "遊戲開始！每人 30 元、秘密股票 2 張、工人 " + workersTotal(state) + " 名。");
+        log(state, "遊戲開始！每人 30 元、秘密股票 2 張、工人 " + workersTotal(state) + " 名。機器人難度：" + botDifficultyLabel(state.botDifficulty) + "。");
         startAuction(state, state.hostSeatId);
       }
       function startAuction(state, starterId) {
@@ -1025,17 +1035,262 @@
         startAuction(state, starter);
       }
       // ---------------- bots ----------------
-      function botAuction(state, seat) {
+      // Difficulty is shared by every bot in the room (including trustee
+      // bots). Bots only use legally visible information: their own shares,
+      // public cash / share counts / placements / prices / bank shares.
+      function botDifficultyOf(state) {
+        var id = state && state.botDifficulty;
+        return BOT_DIFFICULTIES.some(function (d) { return d.id === id; }) ? id : "medium";
+      }
+      function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+      function phi(x) { // standard normal CDF (approx)
+        var t = 1 / (1 + 0.2316419 * Math.abs(x));
+        var d = 0.3989423 * Math.exp(-x * x / 2);
+        var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+        return x > 0 ? 1 - p : p;
+      }
+      // Outcome probabilities for a sailing ship. exact=true enumerates the
+      // remaining dice; otherwise a normal approximation (hard difficulty).
+      function probsForPos(pos, diceRound, pirateProb, exact) {
+        var rollsLeft = 3 - diceRound;
+        if (rollsLeft <= 0) {
+          if (pos > 13) return { port: 1, yard: 0, plunder: 0, at13After2: 0 };
+          if (pos === 13) return { port: 1 - pirateProb, yard: 0, plunder: pirateProb, at13After2: 0 };
+          return { port: 0, yard: 1, plunder: 0, at13After2: 0 };
+        }
+        if (exact) {
+          var out = { port: 0, yard: 0, plunder: 0, at13After2: 0 };
+          (function rec(p, rollIdx, w) {
+            for (var d = 1; d <= 6; d++) {
+              var np = p + d, ww = w / 6;
+              if (np > 13) out.port += ww;
+              else if (rollIdx === 3) {
+                if (np === 13) { out.plunder += ww * pirateProb; out.port += ww * (1 - pirateProb); }
+                else out.yard += ww;
+              } else {
+                if (rollIdx === 2 && np === 13) out.at13After2 += ww;
+                rec(np, rollIdx + 1, ww);
+              }
+            }
+          })(pos, diceRound + 1, 1);
+          return out;
+        }
+        var mean = 3.5 * rollsLeft, sd = Math.sqrt(35 * rollsLeft / 12);
+        var port = 1 - phi((14 - pos - 0.5 - mean) / sd);
+        var z13 = (13 - pos - mean) / sd;
+        var p13 = clamp01(Math.exp(-z13 * z13 / 2) / (Math.sqrt(2 * Math.PI) * sd));
+        p13 = Math.min(p13, Math.max(0, 1 - port));
+        var at13 = 0;
+        if (diceRound < 2) {
+          var r2 = 2 - diceRound, m2 = 3.5 * r2, s2 = Math.sqrt(35 * r2 / 12);
+          var za = (13 - pos - m2) / s2;
+          at13 = clamp01(Math.exp(-za * za / 2) / (Math.sqrt(2 * Math.PI) * s2));
+        }
+        return {
+          port: clamp01(port + p13 * (1 - pirateProb)),
+          yard: clamp01(1 - port - p13),
+          plunder: clamp01(p13 * pirateProb),
+          at13After2: at13,
+        };
+      }
+      function shipProbs(state, ship, pirateProb, exact, posOverride) {
+        if (ship.status === "port") return { port: 1, yard: 0, plunder: 0, at13After2: 0 };
+        if (ship.status === "yard") return { port: 0, yard: 1, plunder: 0, at13After2: 0 };
+        if (ship.status === "plundered") return { port: 0, yard: 0, plunder: 1, at13After2: 0 };
+        return probsForPos(posOverride != null ? posOverride : ship.pos, state.diceRound, pirateProb, exact);
+      }
+      // Probability a pirate will be aboard by the final roll.
+      function futurePirateProb(state, level) {
+        if (!state.placements) return 0;
+        if (state.placements.pirate.some(Boolean)) return 1;
+        if (state.phase === "pilot" || state.phase === "pirateBoard") return 0;
+        if (level === "expert") {
+          var near = state.ships.filter(function (s) { return s.status === "sailing" && s.pos >= 6; }).length;
+          return Math.min(0.8, 0.3 + near * 0.12);
+        }
+        return 0.35;
+      }
+      // P(the given port/yard letter ends up with a ship), from ship probs.
+      function letterProb(state, kind, letter, probs) {
+        var idx = ["A", "B", "C"].indexOf(letter);
+        var already = state.ships.filter(function (s) { return s.status === kind; }).length;
+        var needed = idx + 1 - already;
+        if (needed <= 0) return 1;
+        var dist = [1];
+        state.ships.forEach(function (ship, i) {
+          if (ship.status !== "sailing") return;
+          var p = kind === "port"
+            ? probs[i].port + probs[i].plunder * 0.5
+            : probs[i].yard + probs[i].plunder * 0.5;
+          var next = [];
+          for (var k = 0; k < dist.length; k++) {
+            next[k] = (next[k] || 0) + dist[k] * (1 - p);
+            next[k + 1] = (next[k + 1] || 0) + dist[k] * p;
+          }
+          dist = next;
+        });
+        var sum = 0;
+        for (var k2 = needed; k2 < dist.length; k2++) sum += dist[k2] || 0;
+        return clamp01(sum);
+      }
+      function stepGain(state, wareId) {
+        var idx = state.prices[wareId];
+        return idx >= PRICE_STEPS.length - 1 ? 0 : PRICE_STEPS[idx + 1] - PRICE_STEPS[idx];
+      }
+      function unknownShares(state, seat, wareId) {
+        // Shares held by other players, inferred from public bank counts.
+        return Math.max(0, 5 - state.bankShares[wareId] - seat.shares[wareId] - seat.encumbered[wareId]);
+      }
+      function estimatedWealth(state, seat, viewer) {
+        if (seat.id === viewer.id) {
+          return seat.cash - encumberedCount(seat) * LOAN_REPAY +
+            WARES.reduce(function (n, w) { return n + seat.shares[w.id] * priceOf(state, w.id); }, 0);
+        }
+        var pool = 0, value = 0;
+        WARES.forEach(function (w) {
+          var u = unknownShares(state, viewer, w.id);
+          pool += u; value += u * priceOf(state, w.id);
+        });
+        var avg = pool ? value / pool
+          : WARES.reduce(function (n, w) { return n + priceOf(state, w.id); }, 0) / WARES.length;
+        return seat.cash + unencumberedCount(seat) * avg - encumberedCount(seat) * LOAN_REPAY;
+      }
+      function leaderOf(state, seat) {
+        var best = null, bestW = -Infinity;
+        state.seats.forEach(function (s) {
+          if (s.id === seat.id) return;
+          var w = estimatedWealth(state, s, seat);
+          if (w > bestW) { bestW = w; best = s; }
+        });
+        return { seat: best, wealth: bestW, mine: estimatedWealth(state, seat, seat) };
+      }
+      // Extra cost of paying `cost` when cash is short (forced loans).
+      function loanPenalty(state, seat, cost, level) {
+        if (!cost || cost <= seat.cash) return 0;
+        var loans = Math.ceil((cost - seat.cash) / LOAN_GET);
+        var per = 3; // borrow 12, repay 15
+        if (level === "expert") {
+          // pay() encumbers the cheapest shares first; those lose appreciation.
+          var held = WARES.filter(function (w) { return seat.shares[w.id] > 0; })
+            .sort(function (a, b) { return priceOf(state, a.id) - priceOf(state, b.id); });
+          var lost = 0, left = loans;
+          held.forEach(function (w) {
+            var take = Math.min(left, seat.shares[w.id]);
+            lost += take * stepGain(state, w.id) * 0.6;
+            left -= take;
+          });
+          per += loans ? lost / loans : 0;
+        }
+        return loans * per;
+      }
+      function shareExpectedValue(state, seat, wareId, level) {
+        var idx = state.prices[wareId], price = PRICE_STEPS[idx];
+        if (level !== "expert") {
+          return Math.min(30, price + (4 - idx) * 3.5) * 0.8 + seat.shares[wareId] * 0.3;
+        }
+        var maxIdx = Math.max.apply(null, WARES.map(function (w) { return state.prices[w.id]; }));
+        var voyages = [6, 4.5, 3, 1.5, 0][maxIdx];
+        var idxFloat = Math.min(4, idx + voyages * 0.42);
+        var lo = Math.floor(idxFloat), hi = Math.min(4, lo + 1);
+        var expected = PRICE_STEPS[lo] + (PRICE_STEPS[hi] - PRICE_STEPS[lo]) * (idxFloat - lo);
+        return expected * 0.92 + seat.shares[wareId] * 0.4;
+      }
+      // Best captain load by expected gain (hard/expert).
+      function bestLoad(state, seat, level) {
+        var exact = level === "expert";
+        var pirateProb = exact ? 0.4 : 0.3;
+        var lead = exact ? leaderOf(state, seat) : null;
+        var standing = lead ? lead.mine - lead.wealth : 0;
+        var best = null, bestScore = -Infinity;
+        WARES.forEach(function (excluded) {
+          var chosen = WARES.filter(function (w) { return w.id !== excluded.id; });
+          for (var a = 0; a <= 5; a++) for (var b = 0; b <= 5; b++) {
+            var c = 9 - a - b;
+            if (c < 0 || c > 5) continue;
+            var starts = [a, b, c], score = 0;
+            chosen.forEach(function (w, i) {
+              var pr = probsForPos(starts[i], 0, pirateProb, exact);
+              var effPort = pr.port + pr.plunder * 0.5;
+              if (exact) {
+                score += effPort * seat.shares[w.id] * stepGain(state, w.id)
+                  + effPort * 1.0
+                  - effPort * unknownShares(state, seat, w.id) * stepGain(state, w.id) * 0.12;
+                if (state.prices[w.id] === 3) {
+                  // Porting this ware ends the game: good only if ahead.
+                  score += effPort * Math.max(-5, Math.min(5, standing / 2));
+                }
+              } else {
+                score += pr.port * (seat.shares[w.id] * stepGain(state, w.id) + 1.2)
+                  + pr.port * w.payout * 0.04;
+              }
+            });
+            if (exact) {
+              var spread = Math.max(a, b, c) - Math.min(a, b, c);
+              score += (standing < -3 ? spread * 0.12 : standing > 3 ? -spread * 0.12 : 0);
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              best = chosen.map(function (w, i) { return { ware: w.id, start: starts[i] }; });
+            }
+          }
+        });
+        return { loads: best, score: bestScore };
+      }
+      // Expected value of everything `seat` currently holds, given ship
+      // positions (used to evaluate pilot moves). includeShares=false for
+      // opponents, whose share types are hidden.
+      function holdingsValue(state, seat, positions, exact, includeShares) {
+        var pirateProb = state.placements && state.placements.pirate.some(Boolean) ? 1 : 0;
+        var probs = state.ships.map(function (ship, i) {
+          return shipProbs(state, ship, pirateProb, exact, positions ? positions[i] : null);
+        });
+        var value = 0;
+        state.ships.forEach(function (ship, i) {
+          if (ship.crew.indexOf(seat.id) >= 0 && ship.crew.length) {
+            value += probs[i].port * Math.floor(WARE[ship.ware].payout / ship.crew.length);
+          }
+          if (includeShares) {
+            value += (probs[i].port + probs[i].plunder * 0.5) *
+              seat.shares[ship.ware] * stepGain(state, ship.ware);
+          }
+        });
+        if (state.placements) {
+          PORT_YARD.forEach(function (py) {
+            if (state.placements.port[py.letter] === seat.id) {
+              value += letterProb(state, "port", py.letter, probs) * py.payout;
+            }
+            var yardHolder = state.placements.yard[py.letter];
+            if (yardHolder === seat.id && state.placements.insurance !== seat.id) {
+              value += letterProb(state, "yard", py.letter, probs) * py.payout;
+            }
+            if (state.placements.insurance === seat.id && yardHolder !== seat.id) {
+              value -= letterProb(state, "yard", py.letter, probs) * py.payout;
+            }
+          });
+          var slots = state.placements.pirate.filter(function (id) { return id === seat.id; }).length;
+          var pirates = state.placements.pirate.filter(Boolean).length;
+          if (slots && pirates) {
+            var loot = 0;
+            state.ships.forEach(function (ship, i) { loot += probs[i].plunder * WARE[ship.ware].payout; });
+            value += loot * slots / pirates;
+          }
+        }
+        return value;
+      }
+      // ---- medium: original heuristic behaviour ----
+      function botAuctionMedium(state, seat) {
         var a = state.auction;
         var ownValue = WARES.reduce(function (n, w) {
           return n + seat.shares[w.id] * (4 + state.prices[w.id] * 2);
         }, 0);
         var cap = Math.min(maxAffordable(seat), 3 + Math.floor(ownValue / 2) + Math.floor(Math.random() * 6));
         var need = a.highBid + 1;
-        if (need <= cap && Math.random() < 0.85) return { action: "bid", args: { amount: need + (Math.random() < 0.25 ? 1 : 0) } };
+        if (need <= cap && Math.random() < 0.85) {
+          return { action: "bid", args: { amount: Math.min(maxAffordable(seat), need + (Math.random() < 0.25 ? 1 : 0)) } };
+        }
         return { action: "passBid", args: {} };
       }
-      function botBuy(state, seat) {
+      function botBuyMedium(state, seat) {
         var best = null, bestScore = -1;
         WARES.forEach(function (w) {
           if (!state.bankShares[w.id]) return;
@@ -1047,13 +1302,12 @@
         if (best && seat.cash > 12 && Math.random() < 0.8) return { action: "buyShare", args: { ware: best } };
         return { action: "buyShare", args: { ware: null } };
       }
-      function botLoad(state, seat) {
+      function botLoadMedium(state, seat) {
         var ranked = WARES.slice().sort(function (a, b) {
           var sa = seat.shares[a.id] * 10 + state.prices[a.id] * 4 + Math.random() * 6;
           var sb = seat.shares[b.id] * 10 + state.prices[b.id] * 4 + Math.random() * 6;
           return sb - sa;
         }).slice(0, 3);
-        // favor own shares with bigger head starts; total 9, each 0..5
         var starts = [5, 3, 1];
         if (Math.random() < 0.4) starts = [4, 3, 2];
         if (Math.random() < 0.2) starts = [5, 4, 0];
@@ -1062,7 +1316,7 @@
           args: { loads: ranked.map(function (w, i) { return { ware: w.id, start: starts[i] }; }) },
         };
       }
-      function botPlace(state, seat) {
+      function botPlaceMedium(state, seat) {
         var info = spotList(state, seat);
         var options = info.spots.filter(function (s) { return s.affordable; });
         if (!options.length) return { action: "passPlace", args: {} };
@@ -1083,7 +1337,7 @@
         if (scored[0].score < -2 && Math.random() < 0.5) return { action: "passPlace", args: {} };
         return { action: "place", args: { spotId: scored[0].sp.id } };
       }
-      function botPirateBoard(state, seat) {
+      function botPirateBoardMedium(state, seat) {
         var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
         var withVacancy = at13.filter(function (s) { return s.crew.length < WARE[s.ware].crewCosts.length; })
           .sort(function (a, b) { return WARE[b.ware].payout - WARE[a.ware].payout; });
@@ -1095,7 +1349,7 @@
         }
         return { action: "pirateBoard", args: { ware: null } };
       }
-      function botPilot(state, seat) {
+      function botPilotMedium(state, seat) {
         var step = state.pilot.step;
         var sailing = state.ships.filter(function (s) { return s.status === "sailing"; });
         function interest(ship) {
@@ -1107,26 +1361,400 @@
         if (ranked.length && interest(ranked[0]) > ranked[0].pos) {
           moves.push({ ware: ranked[0].ware, delta: step === "small" ? 1 : 2 });
         } else if (ranked.length) {
-          // hinder the leading ship the bot has no stake in
           var lead = sailing.slice().sort(function (a, b) { return b.pos - a.pos; })[0];
-          if (lead.pos > 0) moves.push({ ware: lead.ware, delta: step === "small" ? -1 : -2 });
+          var back = step === "small" ? -1 : -2;
+          if (lead.pos + back < 0) back = -lead.pos;
+          if (back) moves.push({ ware: lead.ware, delta: back });
         }
         return { action: "pilot", args: { moves: moves } };
       }
-      function botDecide(state, seat) {
-        switch (state.phase) {
-          case "auction": return botAuction(state, seat);
-          case "captainBuy": return botBuy(state, seat);
-          case "captainLoad": return botLoad(state, seat);
-          case "place": return botPlace(state, seat);
-          case "roll": return { action: "roll", args: {} };
-          case "pirateBoard": return botPirateBoard(state, seat);
-          case "pilot": return botPilot(state, seat);
-          case "plunderChoice": {
-            var wareId = state.plunder.queue[0];
-            var wantPort = seat.shares[wareId] > 0 || Math.random() < 0.5;
-            return { action: "plunderChoice", args: { dest: wantPort ? "port" : "yard" } };
+      // ---- easy: mostly random, often overbids / misplaces ----
+      function botAuctionEasy(state, seat) {
+        var need = state.auction.highBid + 1;
+        var cap = Math.floor(Math.random() * 16);
+        if (need > maxAffordable(seat) || need > cap || Math.random() < 0.3) {
+          return { action: "passBid", args: {} };
+        }
+        var amount = Math.min(maxAffordable(seat), need + Math.floor(Math.random() * 5));
+        return { action: "bid", args: { amount: amount } };
+      }
+      function botBuyEasy(state, seat) {
+        var options = WARES.filter(function (w) {
+          return state.bankShares[w.id] && maxAffordable(seat) >= Math.max(5, priceOf(state, w.id));
+        });
+        if (options.length && Math.random() < 0.6) {
+          return { action: "buyShare", args: { ware: options[Math.floor(Math.random() * options.length)].id } };
+        }
+        return { action: "buyShare", args: { ware: null } };
+      }
+      function botLoadEasy(state, seat) {
+        var chosen = shuffle(WARES.slice()).slice(0, 3);
+        var starts;
+        do {
+          var a = Math.floor(Math.random() * 6), b = Math.floor(Math.random() * 6);
+          starts = [a, b, 9 - a - b];
+        } while (starts[2] < 0 || starts[2] > 5);
+        return {
+          action: "load",
+          args: { loads: chosen.map(function (w, i) { return { ware: w.id, start: starts[i] }; }) },
+        };
+      }
+      function botPlaceEasy(state, seat) {
+        var info = spotList(state, seat);
+        var options = info.spots.filter(function (s) { return s.affordable; });
+        if (!options.length || Math.random() < 0.12) return { action: "passPlace", args: {} };
+        var weighted = options.map(function (sp) {
+          var weight = 1 + Math.random() * 3 + (sp.cost || 0); // drawn to pricey spots
+          if (sp.kind === "crew") weight += Math.max(0, 8 - shipOf(state, sp.ware).pos); // lagging ships
+          return { sp: sp, weight: weight };
+        });
+        var total = weighted.reduce(function (n, x) { return n + x.weight; }, 0);
+        var pick = Math.random() * total;
+        for (var i = 0; i < weighted.length; i++) {
+          pick -= weighted[i].weight;
+          if (pick <= 0) return { action: "place", args: { spotId: weighted[i].sp.id } };
+        }
+        return { action: "place", args: { spotId: weighted[weighted.length - 1].sp.id } };
+      }
+      function botPirateBoardEasy(state, seat) {
+        var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+        if (!at13.length || Math.random() < 0.45) return { action: "pirateBoard", args: { ware: null } };
+        var ship = at13[Math.floor(Math.random() * at13.length)];
+        if (ship.crew.length < WARE[ship.ware].crewCosts.length) {
+          return { action: "pirateBoard", args: { ware: ship.ware } };
+        }
+        if (state.pirateKickVariant) {
+          var victims = ship.crew.filter(function (id) { return id !== state.pirateBoard.boardedCaptainId; });
+          if (victims.length) {
+            return { action: "pirateBoard", args: { ware: ship.ware, kickSeatId: victims[Math.floor(Math.random() * victims.length)] } };
           }
+        }
+        return { action: "pirateBoard", args: { ware: null } };
+      }
+      function botPilotEasy(state, seat) {
+        var sailing = state.ships.filter(function (s) { return s.status === "sailing"; });
+        if (!sailing.length || Math.random() < 0.25) return { action: "pilot", args: { moves: [] } };
+        var ship = sailing[Math.floor(Math.random() * sailing.length)];
+        var maxStep = state.pilot.step === "small" ? 1 : 2;
+        var delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * maxStep));
+        if (ship.pos + delta < 0) delta = -ship.pos;
+        if (!delta) return { action: "pilot", args: { moves: [] } };
+        return { action: "pilot", args: { moves: [{ ware: ship.ware, delta: delta }] } };
+      }
+      // ---- hard / expert: expected-value decisions ----
+      function botAuctionEV(state, seat, level) {
+        var a = state.auction, need = a.highBid + 1;
+        if (need > maxAffordable(seat)) return { action: "passBid", args: {} };
+        var load = bestLoad(state, seat, level);
+        var baseline = WARES.reduce(function (n, w) {
+          return n + seat.shares[w.id] * stepGain(state, w.id) * 0.4;
+        }, 0);
+        var buyOption = 0;
+        WARES.forEach(function (w) {
+          if (!state.bankShares[w.id]) return;
+          var cost = Math.max(5, priceOf(state, w.id));
+          buyOption = Math.max(buyOption, (shareExpectedValue(state, seat, w.id, level) - cost) * 0.8);
+        });
+        var value = 3 + Math.max(0, load.score - baseline) + Math.max(0, buyOption) + 2;
+        var cap;
+        if (level === "expert") {
+          var lead = leaderOf(state, seat);
+          if (a.highBidderId && lead.seat && a.highBidderId === lead.seat.id && lead.mine > lead.wealth - 15) {
+            value += 2; // deny the leader the captaincy
+          }
+          var endgameWare = WARES.some(function (w) { return state.prices[w.id] === 3; });
+          if (endgameWare && lead.mine >= lead.wealth) value += 3;
+          cap = Math.floor(value);
+          // Avoid forced loans unless the captaincy is clearly worth it.
+          cap = Math.min(cap, Math.max(0, seat.cash - 4) + (buyOption > 4 ? 6 : 0));
+        } else {
+          cap = Math.floor(value + Math.random() * 2);
+          cap = Math.min(cap, Math.max(0, seat.cash - 2) + 4);
+        }
+        cap = Math.min(cap, maxAffordable(seat));
+        if (need <= cap) return { action: "bid", args: { amount: need } };
+        return { action: "passBid", args: {} };
+      }
+      function botBuyEV(state, seat, level) {
+        var best = null, bestGain = level === "expert" ? 0.5 : 1;
+        WARES.forEach(function (w) {
+          if (!state.bankShares[w.id]) return;
+          var cost = Math.max(5, priceOf(state, w.id));
+          if (maxAffordable(seat) < cost) return;
+          var gain = shareExpectedValue(state, seat, w.id, level) - cost
+            - loanPenalty(state, seat, cost, level);
+          if (level === "hard" && seat.cash - cost < 4) gain -= 2; // keep placement cash
+          if (gain > bestGain) { bestGain = gain; best = w.id; }
+        });
+        return { action: "buyShare", args: { ware: best } };
+      }
+      function spotEV(state, seat, sp, level, probs, probsPirate) {
+        var exact = level === "expert";
+        var cost = sp.kind === "insurance" ? 0 : (sp.blind ? seat.cash : sp.cost);
+        var ev = -cost - loanPenalty(state, seat, cost, level);
+        var shipIdx = {};
+        state.ships.forEach(function (s, i) { shipIdx[s.ware] = i; });
+        if (sp.kind === "crew") {
+          var ship = shipOf(state, sp.ware);
+          var joiners = exact ? 0.6 : 0.3; // expected later crew diluting the payout
+          var denom = ship.crew.length + 1 + joiners;
+          ev += probs[shipIdx[sp.ware]].port * (WARE[sp.ware].payout / denom);
+          if (exact) {
+            var lead = leaderOf(state, seat);
+            if (lead.seat && ship.crew.indexOf(lead.seat.id) >= 0 && ship.crew.length) {
+              // Joining dilutes the leader's crew share.
+              ev += probs[shipIdx[sp.ware]].port *
+                (WARE[sp.ware].payout / ship.crew.length - WARE[sp.ware].payout / (ship.crew.length + 1)) * 0.4;
+            }
+          }
+        } else if (sp.kind === "port") {
+          ev += letterProb(state, "port", sp.letter, probs) * sp.payout;
+        } else if (sp.kind === "yard") {
+          var yardEv = letterProb(state, "yard", sp.letter, probs) * sp.payout;
+          if (state.placements.insurance === seat.id) yardEv = 0; // own insurance pays itself nothing
+          ev += yardEv;
+        } else if (sp.kind === "insurance") {
+          var liability = 0;
+          PORT_YARD.forEach(function (py) {
+            if (state.placements.yard[py.letter] === seat.id) return;
+            liability += letterProb(state, "yard", py.letter, probs) * py.payout;
+          });
+          ev += INSURANCE_PAY - liability;
+        } else if (sp.kind === "pirate") {
+          var piratesAfter = state.placements.pirate.filter(Boolean).length + 1;
+          var mySlotsAfter = state.placements.pirate.filter(function (id) { return id === seat.id; }).length + 1;
+          var loot = 0, boardOption = 0, ownLoss = 0;
+          state.ships.forEach(function (ship, i) {
+            loot += probsPirate[i].plunder * WARE[ship.ware].payout;
+            if (state.diceRound < 2) {
+              boardOption = Math.max(boardOption,
+                probsPirate[i].at13After2 * Math.floor(WARE[ship.ware].payout / (ship.crew.length + 1)));
+            }
+            if (exact && !state.placements.pirate.some(Boolean)) {
+              // Creating the pirate threat endangers own crew / shares.
+              var crewShare = ship.crew.indexOf(seat.id) >= 0 && ship.crew.length
+                ? Math.floor(WARE[ship.ware].payout / ship.crew.length) : 0;
+              ownLoss += probsPirate[i].plunder *
+                (crewShare + seat.shares[ship.ware] * stepGain(state, ship.ware) * 0.5);
+            }
+          });
+          ev += loot * mySlotsAfter / piratesAfter + boardOption * 0.8 - ownLoss;
+        } else if (sp.kind === "pilotSmall" || sp.kind === "pilotLarge") {
+          var steps = sp.kind === "pilotSmall" ? 1 : 2;
+          if (exact) {
+            var bestGain = 0;
+            state.ships.forEach(function (ship) {
+              if (ship.status !== "sailing") return;
+              var rollsBeforePilot = Math.max(0, 2 - state.diceRound);
+              var proj = Math.min(13, ship.pos + 3.5 * rollsBeforePilot);
+              var base = probsForPos(proj, 2, futurePirateProb(state, level), true);
+              var stake = (ship.crew.indexOf(seat.id) >= 0 && ship.crew.length
+                ? Math.floor(WARE[ship.ware].payout / ship.crew.length) : 0)
+                + seat.shares[ship.ware] * stepGain(state, ship.ware);
+              [steps, -steps].forEach(function (delta) {
+                var moved = probsForPos(Math.max(0, proj + delta), 2, futurePirateProb(state, level), true);
+                bestGain = Math.max(bestGain, Math.abs(moved.port - base.port) * stake);
+              });
+            });
+            ev += 0.8 + bestGain;
+          } else {
+            var stakeAll = state.ships.reduce(function (n, ship) {
+              return n + (ship.crew.indexOf(seat.id) >= 0 ? 6 : 0) + seat.shares[ship.ware] * 3;
+            }, 0);
+            ev += (steps === 1 ? 0.8 : 1.2) + stakeAll * (steps === 1 ? 0.05 : 0.09);
+          }
+        }
+        if (exact && (sp.kind === "pirate" || sp.kind === "pilotLarge")) ev += 0.4; // denial value
+        return ev;
+      }
+      function botPlaceEV(state, seat, level) {
+        var info = spotList(state, seat);
+        var options = info.spots.filter(function (s) { return s.affordable; });
+        if (!options.length) return { action: "passPlace", args: {} };
+        var exact = level === "expert";
+        var probs = state.ships.map(function (ship) {
+          return shipProbs(state, ship, futurePirateProb(state, level), exact);
+        });
+        var probsPirate = state.ships.map(function (ship) {
+          return shipProbs(state, ship, 1, exact);
+        });
+        var scored = options.map(function (sp) {
+          var ev = spotEV(state, seat, sp, level, probs, probsPirate);
+          ev += Math.random() * (exact ? 0.25 : 1.2);
+          return { sp: sp, ev: ev };
+        }).sort(function (a, b) { return b.ev - a.ev; });
+        // Passing forfeits all remaining workers, so only pass when every
+        // spot is clearly negative.
+        var roundsLeft = workersLeft(state, seat) - 1;
+        if (scored[0].ev < -(1 + roundsLeft * 1.5)) return { action: "passPlace", args: {} };
+        return { action: "place", args: { spotId: scored[0].sp.id } };
+      }
+      function botPirateBoardEV(state, seat, level) {
+        var exact = level === "expert";
+        var at13 = state.ships.filter(function (s) { return s.status === "sailing" && s.pos === 13; });
+        if (!at13.length) return { action: "pirateBoard", args: { ware: null } };
+        // Staying aboard: expected plunder from ships ending on 13.
+        var pirates = state.placements.pirate.filter(Boolean).length || 1;
+        var stay = 0;
+        state.ships.forEach(function (ship) {
+          if (ship.status !== "sailing" || ship.pos === 13) return;
+          stay += shipProbs(state, ship, 1, exact).plunder * WARE[ship.ware].payout;
+        });
+        stay = stay / pirates;
+        var lead = exact ? leaderOf(state, seat) : null;
+        var best = null, bestValue = stay;
+        at13.forEach(function (ship) {
+          var w = WARE[ship.ware];
+          if (ship.crew.length < w.crewCosts.length) {
+            var value = Math.floor(w.payout / (ship.crew.length + 1));
+            if (value > bestValue) { bestValue = value; best = { ware: ship.ware }; }
+          } else if (state.pirateKickVariant) {
+            ship.crew.forEach(function (victim) {
+              if (victim === state.pirateBoard.boardedCaptainId) return;
+              var kickValue = Math.floor(w.payout / ship.crew.length);
+              if (exact && lead.seat && victim === lead.seat.id) kickValue += kickValue * 0.4;
+              if (kickValue > bestValue) {
+                bestValue = kickValue;
+                best = { ware: ship.ware, kickSeatId: victim };
+              }
+            });
+          }
+        });
+        if (!best) return { action: "pirateBoard", args: { ware: null } };
+        return { action: "pirateBoard", args: best };
+      }
+      function botPilotEV(state, seat, level) {
+        var exact = level === "expert";
+        var step = state.pilot.step;
+        var sailingIdx = [];
+        state.ships.forEach(function (ship, i) { if (ship.status === "sailing") sailingIdx.push(i); });
+        if (!sailingIdx.length) return { action: "pilot", args: { moves: [] } };
+        var basePos = state.ships.map(function (s) { return s.pos; });
+        var baseMine = holdingsValue(state, seat, basePos, exact, true);
+        var lead = leaderOf(state, seat);
+        var baseLead = lead.seat ? holdingsValue(state, lead.seat, basePos, exact, false) : 0;
+        var harmWeight = exact ? 0.5 : 0.2;
+        var candidates = [[]];
+        sailingIdx.forEach(function (i) {
+          var deltas = step === "small" ? [1, -1] : [1, -1, 2, -2];
+          deltas.forEach(function (d) {
+            if (basePos[i] + d >= 0) candidates.push([{ idx: i, delta: d }]);
+          });
+        });
+        if (step === "large") {
+          for (var x = 0; x < sailingIdx.length; x++) {
+            for (var y = x + 1; y < sailingIdx.length; y++) {
+              [1, -1].forEach(function (dx) {
+                [1, -1].forEach(function (dy) {
+                  if (basePos[sailingIdx[x]] + dx >= 0 && basePos[sailingIdx[y]] + dy >= 0) {
+                    candidates.push([
+                      { idx: sailingIdx[x], delta: dx },
+                      { idx: sailingIdx[y], delta: dy },
+                    ]);
+                  }
+                });
+              });
+            }
+          }
+        }
+        var best = [], bestScore = 0.05;
+        candidates.forEach(function (cand) {
+          if (!cand.length) return;
+          var pos = basePos.slice();
+          cand.forEach(function (m) { pos[m.idx] += m.delta; });
+          var score = holdingsValue(state, seat, pos, exact, true) - baseMine;
+          if (lead.seat) {
+            score += harmWeight * (baseLead - holdingsValue(state, lead.seat, pos, exact, false));
+          }
+          score += Math.random() * (exact ? 0.02 : 0.2);
+          if (score > bestScore) { bestScore = score; best = cand; }
+        });
+        return {
+          action: "pilot",
+          args: { moves: best.map(function (m) { return { ware: state.ships[m.idx].ware, delta: m.delta }; }) },
+        };
+      }
+      function botPlunderEV(state, seat, level) {
+        var wareId = state.plunder.queue[0];
+        var portLetter = nextDestLetter(state, "port");
+        var yardLetter = nextDestLetter(state, "yard");
+        var portValue = seat.shares[wareId] * stepGain(state, wareId);
+        var yardValue = 0;
+        if (portLetter && state.placements.port[portLetter] === seat.id) {
+          portValue += PORT_YARD.filter(function (py) { return py.letter === portLetter; })[0].payout;
+        }
+        if (yardLetter) {
+          var yardPayout = PORT_YARD.filter(function (py) { return py.letter === yardLetter; })[0].payout;
+          if (state.placements.yard[yardLetter] === seat.id && state.placements.insurance !== seat.id) {
+            yardValue += yardPayout;
+          }
+          if (state.placements.insurance === seat.id && state.placements.yard[yardLetter] !== seat.id) {
+            yardValue -= yardPayout;
+          }
+        }
+        if (level === "expert" && state.prices[wareId] === 3) {
+          var lead = leaderOf(state, seat);
+          portValue += Math.max(-6, Math.min(6, (lead.mine - lead.wealth) / 2));
+        }
+        if (level === "hard") portValue += Math.random() * 1.5;
+        return { action: "plunderChoice", args: { dest: portValue >= yardValue ? "port" : "yard" } };
+      }
+      function botDecide(state, seat) {
+        var level = botDifficultyOf(state);
+        switch (state.phase) {
+          case "auction":
+            if (level === "easy") return botAuctionEasy(state, seat);
+            if (level === "medium") return botAuctionMedium(state, seat);
+            return botAuctionEV(state, seat, level);
+          case "captainBuy":
+            if (level === "easy") return botBuyEasy(state, seat);
+            if (level === "medium") return botBuyMedium(state, seat);
+            return botBuyEV(state, seat, level);
+          case "captainLoad":
+            if (level === "easy") return botLoadEasy(state, seat);
+            if (level === "medium") return botLoadMedium(state, seat);
+            return { action: "load", args: { loads: bestLoad(state, seat, level).loads } };
+          case "place":
+            if (level === "easy") return botPlaceEasy(state, seat);
+            if (level === "medium") return botPlaceMedium(state, seat);
+            return botPlaceEV(state, seat, level);
+          case "roll": return { action: "roll", args: {} };
+          case "pirateBoard":
+            if (level === "easy") return botPirateBoardEasy(state, seat);
+            if (level === "medium") return botPirateBoardMedium(state, seat);
+            return botPirateBoardEV(state, seat, level);
+          case "pilot":
+            if (level === "easy") return botPilotEasy(state, seat);
+            if (level === "medium") return botPilotMedium(state, seat);
+            return botPilotEV(state, seat, level);
+          case "plunderChoice": {
+            if (level === "easy") {
+              return { action: "plunderChoice", args: { dest: Math.random() < 0.5 ? "port" : "yard" } };
+            }
+            if (level === "medium") {
+              var wareId = state.plunder.queue[0];
+              var wantPort = seat.shares[wareId] > 0 || Math.random() < 0.5;
+              return { action: "plunderChoice", args: { dest: wantPort ? "port" : "yard" } };
+            }
+            return botPlunderEV(state, seat, level);
+          }
+          default: return null;
+        }
+      }
+      function botFallback(state, seat) {
+        switch (state.phase) {
+          case "auction": return { action: "passBid", args: {} };
+          case "captainBuy": return { action: "buyShare", args: { ware: null } };
+          case "captainLoad":
+            return {
+              action: "load",
+              args: { loads: WARES.slice(0, 3).map(function (w) { return { ware: w.id, start: 3 }; }) },
+            };
+          case "place": return { action: "passPlace", args: {} };
+          case "roll": return { action: "roll", args: {} };
+          case "pirateBoard": return { action: "pirateBoard", args: { ware: null } };
+          case "pilot": return { action: "pilot", args: { moves: [] } };
+          case "plunderChoice": return { action: "plunderChoice", args: { dest: "port" } };
           default: return null;
         }
       }
@@ -1137,9 +1765,17 @@
           var seat = seatById(state, state.turnSeatId);
           if (!seat || !isBotSeat(seat)) return;
           if (!force && Date.now() < state.nextBotAt) return;
-          var decision = botDecide(state, seat);
-          if (!decision) return;
-          applyAction(state, seat, decision.action, decision.args);
+          try {
+            var decision = botDecide(state, seat);
+            if (!decision) return;
+            applyAction(state, seat, decision.action, decision.args);
+          } catch (e) {
+            var fallback = botFallback(state, seat);
+            if (!fallback) return;
+            try {
+              applyAction(state, seat, fallback.action, fallback.args);
+            } catch (e2) { return; }
+          }
           state.nextBotAt = Date.now() + 650;
           if (!force) return;
         }
@@ -1177,6 +1813,21 @@
               state.pirateKickVariant = Boolean(args.kick);
               resetReady(state);
               log(state, "房主" + (state.pirateKickVariant ? "開啟" : "關閉") + "海盜踢人變體規則，全員準備狀態已重置，請重新準備。");
+            }
+            return;
+          }
+          case "setBotDifficulty": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能改機器人難度");
+            var level = String(args.level || "");
+            if (!BOT_DIFFICULTIES.some(function (d) { return d.id === level; })) {
+              throw new Error("機器人難度不正確");
+            }
+            if (state.botDifficulty !== level) {
+              state.botDifficulty = level;
+              resetReady(state);
+              log(state, "房主把機器人難度改為「" + botDifficultyLabel(level) +
+                "」（全房機器人共用），全員準備狀態已重置，請重新準備。");
             }
             return;
           }
@@ -1386,7 +2037,7 @@
         var view = {
           code: state.code, targetCount: state.targetCount, phase: state.phase,
           hostSeatId: state.hostSeatId, round: state.round, gameNo: state.gameNo,
-          pirateKickVariant: state.pirateKickVariant,
+          pirateKickVariant: state.pirateKickVariant, botDifficulty: state.botDifficulty || "medium",
           countdownMs: state.countdownEndsAt ? Math.max(0, state.countdownEndsAt - Date.now()) : null,
           prices: Object.assign({}, state.prices),
           bankShares: Object.assign({}, state.bankShares),
@@ -1443,7 +2094,7 @@
       };
       var ui = {
         name: "", count: 4, joinCode: "", busy: "", homeError: "",
-        kickVariant: true, bidAmount: "", chatText: "", rulesOpen: false,
+        kickVariant: true, botDifficulty: "medium", bidAmount: "", chatText: "", rulesOpen: false,
         loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
       };
       var noticeTimer = null;
@@ -1593,6 +2244,7 @@
       function enterHostRoom(code, targetCount, solo) {
         var state = newRoomState(code, targetCount);
         state.pirateKickVariant = ui.kickVariant;
+        state.botDifficulty = ui.botDifficulty;
         var host = makeHumanSeat(ui.name.trim().slice(0, 12));
         state.seats.push(host);
         state.hostSeatId = host.id;
@@ -1898,7 +2550,8 @@
           "<summary>規則與棋盤數值</summary>" +
           '<p class="small-text">3～5 人，約 60 分鐘。每人起始 30 元、秘密股票 2 張；3 人局每人 4 名工人，4～5 人局 3 名。' +
           "現金公開；股票種類只有本人看得到（貸款張數公開）。開局前先進準備室：第一步由房主設定人數、機器人補位與海盜踢人變體，" +
-          "第二步每位真人（包含房主）按「準備」（可取消），機器人自動準備；座位達到設定人數且全員準備後自動倒數 3 秒開始，" +
+          "第二步每位真人（包含房主）按「準備」（可取消），機器人自動準備；" +
+          "機器人難度有簡單／中等／困難／專家四檔（預設中等），由房主在開房前或準備室設定，全房機器人（含託管代打）共用同一檔，對局中會顯示在上方狀態列；座位達到設定人數且全員準備後自動倒數 3 秒開始，" +
           "倒數中有人取消準備或房主改設定就停止，房主不能手動跳過。只有快速單人測試可直接開始。" +
           "任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元。</p>" +
           '<p class="small-text"><b>每航程：</b>A 競標船長（出價至少 1 元或 PASS，PASS 後退出；上限為現金＋每張未貸款股票可貸 12 元）。' +
@@ -1929,6 +2582,16 @@
             '" data-act="' + attr + '" data-n="' + n + '">' + n + " 人</button>";
         }).join("") + "</div>";
       }
+      function difficultyRowHtml(current, attr) {
+        return '<div class="count-row">' + BOT_DIFFICULTIES.map(function (d) {
+          return '<button type="button" class="count-btn' + (current === d.id ? " on" : "") +
+            '" data-act="' + attr + '" data-level="' + d.id + '" aria-pressed="' +
+            (current === d.id ? "true" : "false") + '">' + d.label + "</button>";
+        }).join("") + "</div>" +
+          '<p class="muted small-text" style="margin:.4rem 0 0">' +
+          esc((BOT_DIFFICULTIES.filter(function (d) { return d.id === current; })[0] || BOT_DIFFICULTIES[1]).desc) +
+          "</p>";
+      }
       function renderHome() {
         var h = '<div class="wrap">' +
           '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
@@ -1941,12 +2604,14 @@
           '<label class="lbl" for="nameInput">你的名字</label>' +
           '<input id="nameInput" class="field" maxlength="12" placeholder="例如：阿銘" value="' + esc(ui.name) + '">' +
           '<label class="lbl">玩家人數（3 人局每人 4 名工人）</label>' + countRowHtml(ui.count, "homeCount") +
+          '<label class="lbl">機器人難度（全房機器人共用，含託管）</label>' +
+          difficultyRowHtml(ui.botDifficulty, "homeDifficulty") +
           '<label class="check-row"><input type="checkbox" id="kickVariant"' + (ui.kickVariant ? " checked" : "") + ">" +
           "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
           '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間（進準備室）</button>' +
           '<button class="btn" data-act="quickSolo">快速單人測試（直接開始）</button></div>' +
-          '<p class="muted small-text">公開房間建立後先進準備室：你設定人數、機器人補位與變體規則，' +
-          '大家都按「準備」後自動倒數 3 秒開始，不能跳過。快速單人測試是唯一可直接開始的入口（機器人補位，不需準備）。' +
+          '<p class="muted small-text">公開房間建立後先進準備室：你設定人數、機器人補位、機器人難度與變體規則，' +
+          '大家都按「準備」後自動倒數 3 秒開始，不能跳過。快速單人測試是唯一可直接開始的入口（機器人補位，不需準備），難度用上面選的這一檔。' +
           '房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
           '<section class="panel"><h2 class="sec serif">加入朋友的房間</h2>' +
           '<label class="lbl" for="joinNameInput">你的名字</label>' +
@@ -2014,7 +2679,8 @@
           return '<div class="player-row' + (view.turnSeatId === s.id && view.phase !== "lobby" ? " turn" : "") + '">' +
             tokenHtml(view, s.id) +
             '<div style="flex:1;min-width:0"><b>' + esc(s.name) + "</b>" + tags + "<br>" +
-            '<span class="dot ' + cl[0] + '"></span> <span class="small-text muted">' + cl[1] + "</span>" +
+            '<span class="dot ' + cl[0] + '"></span> <span class="small-text muted">' + cl[1] +
+            (s.isBot || s.botControlled ? "・" + botDifficultyLabel(view.botDifficulty) : "") + "</span>" +
             (view.phase !== "lobby"
               ? ' <span class="small-text">現金 ' + s.cash + " 元・股票 " + s.shareCount + " 張" +
                 (s.encumberedCount ? "（貸款中 " + s.encumberedCount + "）" : "") +
@@ -2271,6 +2937,7 @@
             '<span class="tag">設定人數 <b>' + view.targetCount + ' 人</b></span>' +
             '<span class="tag">目前座位 <b>' + view.seats.length + '／' + view.targetCount + '</b></span>' +
             '<span class="tag">真人 <b>' + humans.length + '</b>＋機器人 <b>' + bots.length + '</b></span>' +
+            '<span class="tag">機器人難度 <b>' + botDifficultyLabel(view.botDifficulty) + "</b></span>" +
             '<span class="tag">海盜踢人變體 <b>' + (view.pirateKickVariant ? "開啟" : "關閉") + "</b></span></div>";
           if (isHost) {
             h += '<label class="lbl">玩家人數（3～5）</label>' + countRowHtml(view.targetCount, "lobbyCount") +
@@ -2282,9 +2949,11 @@
               (humans.length + bots.length >= 5 ? " disabled" : "") + ">＋</button></span>" +
               '<span class="small-text muted">真人 ' + humans.length + "＋機器人 " + bots.length +
               "＝" + view.seats.length + "／設定 " + view.targetCount + " 人</span></div>" +
+              '<label class="lbl">機器人難度（全房機器人共用，含託管）</label>' +
+              difficultyRowHtml(view.botDifficulty, "lobbyDifficulty") +
               '<label class="check-row"><input type="checkbox" id="lobbyKickVariant"' + (view.pirateKickVariant ? " checked" : "") + ">" +
               "<span><b>海盜踢人變體</b>（船滿時可踢一人下水）</span></label>" +
-              '<p class="small-text muted">你更改人數、機器人數量或變體規則時，所有真人的準備狀態會重置、倒數停止，請大家重新按準備。</p>';
+              '<p class="small-text muted">你更改人數、機器人數量、機器人難度或變體規則時，所有真人的準備狀態會重置、倒數停止，請大家重新按準備。</p>';
           } else {
             h += '<p class="small-text muted">以上是目前設定。房主更改任何設定時，所有真人的準備狀態會重置、倒數停止，請重新按準備。</p>';
           }
@@ -2543,6 +3212,7 @@
           '<div class="status-banner"><div class="big serif">' + esc(phaseTitle(view)) + "</div>" +
           '<div class="row" style="margin-top:.3rem"><span class="tag">房間碼 ' + esc(view.code) + "</span>" +
           '<span class="tag">' + (client.solo ? "單人測試" : client.mode === "host" ? "你是房主（主持連線）" : "已連線到房主") + "</span>" +
+          '<span class="tag">機器人難度 ' + botDifficultyLabel(view.botDifficulty) + "</span>" +
           '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
           (turnText ? "<b>" + esc(turnText) + "</b>" : "") +
           (view.phase === "lobby" && view.countdownMs != null
@@ -2598,6 +3268,8 @@
         var view = client.view;
         switch (a) {
           case "homeCount": ui.count = Number(btn.getAttribute("data-n")); render(); break;
+          case "homeDifficulty": ui.botDifficulty = btn.getAttribute("data-level"); render(); break;
+          case "lobbyDifficulty": act("setBotDifficulty", { level: btn.getAttribute("data-level") }); break;
           case "createRoom": createRoom(0); break;
           case "quickSolo": quickSolo(); break;
           case "joinRoom": joinRoom(ui.joinCode, false); break;
