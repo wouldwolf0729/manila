@@ -339,6 +339,228 @@
       .load-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--border); }
       h2.sec { margin: 0 0 .6rem; font-size: 1.05rem; letter-spacing: .12em; }
       .mt { margin-top: 1rem; }
+      /* top-right minimal room controls */
+      .top-controls { position: fixed; top: .35rem; right: .35rem; z-index: 60; display: flex; gap: .3rem; }
+      .top-controls button {
+        min-height: 1.7rem; padding: .12rem .5rem; font-size: .74rem; font-weight: 700; line-height: 1.2;
+        border-radius: .45rem; border: 1px solid var(--border);
+        background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.18);
+      }
+      .top-controls button.danger { color: var(--danger); border-color: var(--danger); }
+      .status-banner { padding-right: 9.5rem; }
+      @media (max-width: 640px) { .status-banner { padding-right: 8.6rem; } }
+      .copy-btn {
+        min-height: 1.9rem; padding: .15rem .55rem; font-size: .8rem; font-weight: 700;
+        border-radius: .5rem; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      }
+      .status-banner .copy-btn { background: rgba(255,255,255,.94); color: #17312e; border-color: transparent; }
+      button.share-chip { cursor: pointer; min-height: 2rem; border: none; font: inherit; }
+      button.pw-btn { cursor: pointer; font: inherit; font-weight: 900; color: #3a2a12; padding: .1rem 0; min-height: 1.8rem; }
+      button.ware-chip { cursor: pointer; border: none; font: inherit; min-height: 1.9rem; }
+      .card-modal-backdrop {
+        position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45);
+        display: flex; align-items: center; justify-content: center; padding: 1rem;
+      }
+      .card-modal {
+        background: var(--surface); color: var(--text); border: 1px solid var(--border);
+        border-radius: 1rem; padding: 1.1rem 1.2rem; max-width: min(92vw, 420px); width: 100%;
+        box-shadow: 0 16px 44px rgba(0,0,0,.35);
+      }
+      .card-modal h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+      .card-modal p { margin: .35rem 0; line-height: 1.55; }
+      .price-step { opacity: .72; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+      .price-step.current { opacity: 1; }
+      .track .tick { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); font-weight: 700; }
+      .zone-desc { color: #3f5a53; }
+      @media (max-width: 640px) {
+        .wrap { padding: .6rem; }
+        .panel { padding: .75rem; }
+        .home-hero h1 { font-size: 1.7rem; }
+        .bays { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+        .bay { min-height: 6.6rem; }
+        .zone-title { font-size: .86rem; }
+        table.values { font-size: .82rem; }
+        .player-row { flex-wrap: wrap; }
+        .count-btn { padding: .5rem .1rem; font-size: .92rem; }
+        .btn { padding: .55rem .7rem; }
+        .die { width: 46px; height: 46px; }
+      }
+      @media (min-width: 1400px) { .wrap { max-width: 1280px; } }
+
+      /* ---- SCOUT-style table layout (in-game only) ---- */
+      .scout-wrap {
+        max-width: 1440px; margin: 0 auto; padding: .6rem .7rem 1rem; min-height: 100vh;
+        background:
+          repeating-conic-gradient(from -12deg at 50% -18%, rgba(255,214,120,.20) 0 7deg, transparent 7deg 14deg),
+          radial-gradient(ellipse 90% 50% at 85% -8%, rgba(255,214,120,.55), transparent 60%),
+          linear-gradient(165deg, #2a9d8f, #177e74 55%, #0d5a52);
+        color: #fff;
+      }
+      .scout-top {
+        display: flex; gap: .7rem; align-items: stretch; margin-bottom: .7rem;
+        padding-right: 9.2rem; /* room for the fixed minimal 中止/離開 controls */
+      }
+      .scout-round {
+        flex: none; background: #2b1a08; color: #fff; border-radius: .9rem;
+        padding: .45rem .8rem; text-align: center; line-height: 1.15; min-width: 4.6rem;
+        display: flex; flex-direction: column; justify-content: center;
+      }
+      .scout-round .r-label { font-size: .78rem; letter-spacing: .3em; color: #ffd97a; }
+      .scout-round .r-num { font-size: 1.7rem; font-weight: 900; }
+      .scout-round .r-num small { font-size: .95rem; color: #ffd97a; }
+      .scout-titlebar {
+        flex: 1; min-width: 0; background: linear-gradient(90deg, #3a2410, #5a3a16);
+        color: #fff7e6; border-radius: .9rem; padding: .55rem 1rem;
+        display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center;
+      }
+      .scout-titlebar .phase { font-size: 1.25rem; font-weight: 900; color: #ffd400; }
+      .scout-titlebar .sub { font-size: .92rem; color: #fff7e6; }
+      .scout-titlebar .tag { background: rgba(255,255,255,.92); color: #17312e; border-color: transparent; }
+      .scout-titlebar .copy-btn { background: rgba(255,255,255,.94); color: #17312e; border-color: transparent; }
+      .scout-grid {
+        display: grid; gap: .8rem; align-items: start;
+        grid-template-columns: 248px minmax(0, 1fr) 308px;
+        grid-template-areas: "left center right";
+      }
+      .scout-wrap > .panel { margin: 0 0 .7rem; }
+      .scout-left { grid-area: left; display: grid; gap: .55rem; }
+      @media (min-width: 901px) {
+        .scout-left, .scout-right { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; }
+      }
+      .scout-center { grid-area: center; min-width: 0; display: grid; gap: .7rem; }
+      .scout-right { grid-area: right; min-width: 0; }
+      .scout-bubble {
+        justify-self: center; max-width: 96%; background: #fffdf4; color: #3a2a12;
+        border-radius: 999px; padding: .55rem 1.3rem; font-weight: 800; text-align: center;
+        box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: .98rem;
+      }
+      /* left player rows */
+      .scout-player { padding: .3rem .2rem; border-radius: .9rem; }
+      .scout-player.turn { background: rgba(255,212,0,.22); box-shadow: inset 0 0 0 3px #ffd400; }
+      .scout-player.me .p-name { color: #ffd400; }
+      .card-backs { display: inline-flex; gap: 2px; vertical-align: -3px; margin-left: .35rem; }
+      .card-backs i {
+        display: inline-block; width: 13px; height: 19px; border-radius: 3px;
+        background: repeating-linear-gradient(45deg, #0f766e 0 3px, #2a9d8f 3px 6px);
+        border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+      }
+      .scout-msgrow { display: flex; justify-content: center; margin-bottom: .7rem; }
+      .scout-player .p-main { display: flex; align-items: center; gap: .45rem; }
+      .scout-avatar {
+        flex: none; width: 46px; height: 46px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.3rem; font-weight: 900; border: 3px solid #fff;
+        box-shadow: 0 3px 8px rgba(0,0,0,.35);
+      }
+      .scout-pill {
+        flex: 1; min-width: 0; background: #14100b; color: #fff; border-radius: 999px;
+        padding: .42rem .8rem; font-weight: 900; font-size: 1.02rem; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis;
+      }
+      .scout-pill .sep { color: #ffd97a; margin: 0 .3rem; }
+      .scout-pill .pill-ic { display: inline-block; background: #0f766e; color: #fff; border-radius: .35rem;
+        padding: 0 .35rem; font-size: .8rem; margin-right: .4rem; vertical-align: .08rem; }
+      .scout-player .p-name { margin: .25rem 0 0 3.4rem; font-weight: 900; color: #fff;
+        text-shadow: 0 1px 3px rgba(0,0,0,.55); font-size: 1rem; }
+      .scout-player .p-name .tag { background: rgba(255,255,255,.92); color: #17312e; border-color: transparent; font-size: .72rem; }
+      .scout-player .p-sub { margin: .05rem 0 0 3.4rem; font-size: .82rem; color: #eafffa;
+        text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+      .scout-player .p-ctl { margin: .3rem 0 0 3.4rem; }
+      .scout-player .p-ctl .btn { background: rgba(255,255,255,.94); color: #17312e; border-color: transparent; }
+      .scout-left .dot { box-shadow: 0 0 0 2px rgba(255,255,255,.8); }
+      /* center board inside the narrower column */
+      .scout-center .board-panel { border: none; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+      .scout-center .panel, .scout-below .panel { color: var(--text); }
+      .scout-center .board {
+        grid-template-columns: 178px minmax(0, 1fr);
+        grid-template-areas: "price top" "price lanes" "insurance lanes" "port port" "yard yard";
+      }
+      .scout-center .bays { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .scout-center .bay { min-height: 6.8rem; }
+      /* right big pill actions */
+      .scout-right .panel {
+        background: transparent; border: none; padding: 0; box-shadow: none; color: #fff;
+      }
+      .scout-right h2.sec { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); margin-bottom: .45rem; }
+      .scout-right .panel > p, .scout-right .panel > div { color: #fff; }
+      .scout-right .muted { color: #eafffa; }
+      .scout-right .row { flex-direction: column; align-items: stretch; }
+      .scout-right .btn {
+        width: 100%; min-height: 3.5rem; border-radius: 999px; padding: .6rem 1.1rem;
+        background: #fffdf4; color: #3a2a12; border: 3px solid #ffd400;
+        font-size: 1.05rem; font-weight: 900; text-align: center; white-space: normal;
+        box-shadow: 0 4px 12px rgba(0,0,0,.22);
+      }
+      .scout-right .btn.primary { background: #ffd400; color: #3a2a00; border-color: #ffd400; }
+      .scout-right .btn.danger { background: #4a2c14; color: #ffe9d6; border-color: #4a2c14; }
+      .scout-right .btn.small { min-height: 3rem; font-size: .98rem; }
+      .scout-right .btn:disabled { opacity: .5; }
+      .scout-right .field { background: #fffdf4; color: #17312e; border-radius: 999px; min-height: 3rem; }
+      .scout-right label.lbl { color: #fff; }
+      .scout-right .tag { background: rgba(255,255,255,.92); color: #17312e; border-color: transparent; }
+      .scout-right .load-row { background: rgba(255,253,244,.94); color: #17312e; border-radius: .9rem;
+        padding: .5rem .6rem; margin-bottom: .45rem; }
+      .scout-right .load-row .muted { color: #55706a; }
+      .scout-right .load-row .row { flex-direction: row; flex-wrap: wrap; }
+      .scout-right .load-row .btn { width: auto; min-height: 2.5rem; border-width: 2px; font-size: .9rem; padding: .3rem .8rem; }
+      .scout-right .stepper button { background: #fffdf4; color: #17312e; }
+      .scout-right .ledger-line { border-bottom-color: rgba(255,255,255,.4); }
+      /* bottom hand tray */
+      .scout-bottom {
+        margin-top: .8rem; background: linear-gradient(180deg, rgba(58,36,16,.92), rgba(43,26,8,.96));
+        border-radius: 1.1rem; padding: .8rem 1rem 1rem; color: #fff7e6;
+        box-shadow: 0 10px 28px rgba(0,0,0,.35);
+      }
+      .scout-bottom .hand-head { text-align: center; font-weight: 900; font-size: 1.08rem; }
+      .scout-bottom .hand-head .tag { background: #ffd400; color: #3a2a00; border-color: transparent; font-weight: 900; }
+      .scout-bottom .hand-sub { text-align: center; color: #ffe9c4; font-size: .9rem; margin: .3rem 0 .7rem; }
+      .hand-cards { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; }
+      .hand-card {
+        position: relative; flex: 1 1 150px; max-width: 210px; min-height: 188px;
+        border-radius: 1rem; border: 4px solid #fff; color: #fff; text-align: left;
+        padding: .7rem .8rem; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.35);
+        display: flex; flex-direction: column; gap: .15rem; font: inherit;
+      }
+      .hand-card .hc-price { font-size: 2.4rem; font-weight: 900; line-height: 1; text-shadow: 0 2px 4px rgba(0,0,0,.4); }
+      .hand-card .hc-price small { font-size: .95rem; }
+      .hand-card .hc-name { font-size: 1.5rem; font-weight: 900; letter-spacing: .18em; }
+      .hand-card .hc-line { font-size: .88rem; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+      .hand-card .hc-count {
+        position: absolute; top: .55rem; right: .55rem; background: #14100b; color: #ffd400;
+        border-radius: 999px; padding: .18rem .6rem; font-weight: 900; font-size: 1rem;
+      }
+      .hand-card .hc-enc {
+        position: absolute; bottom: .55rem; right: .55rem; background: #b3372a; color: #fff;
+        border-radius: 999px; padding: .14rem .55rem; font-weight: 900; font-size: .8rem;
+      }
+      .hand-card.none { opacity: .55; filter: saturate(.45); }
+      .scout-bottom .hand-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
+      .scout-bottom .hand-actions .btn {
+        border-radius: 999px; background: #fffdf4; color: #3a2a12; border: 2px solid #ffd400; font-weight: 800;
+      }
+      .scout-below { display: grid; gap: .8rem; margin-top: .8rem; }
+      @media (min-width: 960px) { .scout-below { grid-template-columns: 1fr 1fr; align-items: start; } }
+      .scout-below .panel { box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+      .scout-below .rules { margin-top: 0; }
+      @media (max-width: 1180px) {
+        .scout-grid { grid-template-columns: 216px minmax(0, 1fr) 264px; }
+        .scout-center .board { grid-template-columns: 156px minmax(0, 1fr); }
+      }
+      @media (max-width: 900px) {
+        .scout-wrap { padding: .5rem .5rem .8rem; }
+        .scout-top { padding-right: 8.4rem; }
+        .scout-titlebar .phase { font-size: 1.05rem; }
+        .scout-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "left" "right" "center"; }
+        .scout-left { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+        .scout-player .p-name, .scout-player .p-sub, .scout-player .p-ctl { margin-left: .2rem; }
+        .scout-avatar { width: 40px; height: 40px; font-size: 1.1rem; }
+        .scout-pill { font-size: .92rem; padding: .35rem .6rem; }
+        .scout-center .board { grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "top" "lanes" "port" "yard" "price" "insurance"; }
+        .hand-card { flex: 1 1 42%; max-width: none; min-height: 168px; }
+        .hand-card .hc-price { font-size: 2rem; }
+        .scout-bubble { border-radius: 1.2rem; }
+      }
     </style>
   </head>
   <body>
@@ -376,6 +598,22 @@
         { id: "hard", label: "困難", desc: "依期望值競標與派工，評估海盜、領航員與保險的價值。" },
         { id: "expert", label: "專家", desc: "精算骰子機率、股票增值與貸款成本，並針對領先者佈局。" },
       ];
+      var BOT_SPEEDS = [
+        { id: "slow", label: "慢", delay: 1400 },
+        { id: "medium", label: "中", delay: 650 },
+        { id: "fast", label: "快", delay: 260 },
+      ];
+      function botSpeedLabel(id) {
+        var d = BOT_SPEEDS.filter(function (x) { return x.id === id; })[0];
+        return d ? d.label : "中";
+      }
+      function botDelayMs(state) {
+        var d = BOT_SPEEDS.filter(function (x) { return x.id === (state && state.botSpeed); })[0];
+        return d ? d.delay : 650;
+      }
+      function hasBots(state) {
+        return state.seats.some(function (s) { return s.isBot || s.botControlled; });
+      }
       function botDifficultyLabel(id) {
         var d = BOT_DIFFICULTIES.filter(function (x) { return x.id === id; })[0];
         return d ? d.label : "中等";
@@ -432,7 +670,7 @@
         return {
           code: code, targetCount: targetCount || 4, phase: "lobby", hostSeatId: null,
           seats: [], log: [], messages: [], round: 0, gameNo: 0,
-          pirateKickVariant: true, botDifficulty: "medium", countdownEndsAt: null,
+          pirateKickVariant: true, botDifficulty: "medium", botSpeed: "medium", countdownEndsAt: null,
           prices: { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 },
           bankShares: { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 },
           captainId: null, prevCaptainId: null,
@@ -483,7 +721,8 @@
           s.cash = 30; s.shares = emptyShares(); s.encumbered = emptyShares(); s.passedPlacement = false;
         });
         resetReady(state);
-        log(state, "已回到大廳，請重新設定並全員準備後再開始。");
+        state.messages = [];
+        log(state, "已回到大廳，請重新設定並全員準備後再開始（上一場筆記與聊天已清除）。");
       }
       function workersTotal(state) { return state.seats.length === 3 ? 4 : 3; }
       function workersUsed(state, seatId) {
@@ -531,6 +770,7 @@
       function startGame(state) {
         if (state.seats.length < 3 || state.seats.length > 5) throw new Error("需要 3～5 位玩家才能開始");
         state.gameNo++;
+        state.log = []; state.messages = []; // new game: clear previous notes/chat/log
         state.round = 1;
         state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
         state.captainId = null; state.prevCaptainId = null; state.finalScores = null;
@@ -548,7 +788,7 @@
         });
         state.bankShares = {};
         WARES.forEach(function (w) { state.bankShares[w.id] = 5 - dealt[w.id]; });
-        log(state, "遊戲開始！每人 30 元、秘密股票 2 張、工人 " + workersTotal(state) + " 名。機器人難度：" + botDifficultyLabel(state.botDifficulty) + "。");
+        log(state, "遊戲開始！每人 30 元、秘密股票 2 張、工人 " + workersTotal(state) + " 名。" + (hasBots(state) ? "機器人難度：" + botDifficultyLabel(state.botDifficulty) + "、速度：" + botSpeedLabel(state.botSpeed) + "。" : ""));
         startAuction(state, state.hostSeatId);
       }
       function startAuction(state, starterId) {
@@ -1776,7 +2016,7 @@
               applyAction(state, seat, fallback.action, fallback.args);
             } catch (e2) { return; }
           }
-          state.nextBotAt = Date.now() + 650;
+          state.nextBotAt = Date.now() + botDelayMs(state);
           if (!force) return;
         }
       }
@@ -1828,6 +2068,21 @@
               resetReady(state);
               log(state, "房主把機器人難度改為「" + botDifficultyLabel(level) +
                 "」（全房機器人共用），全員準備狀態已重置，請重新準備。");
+            }
+            return;
+          }
+          case "setBotSpeed": {
+            requireHost(state, seat);
+            if (state.phase !== "lobby") throw new Error("對局進行中不能改機器人速度");
+            var speed = String(args.speed || "");
+            if (!BOT_SPEEDS.some(function (d) { return d.id === speed; })) {
+              throw new Error("機器人速度不正確");
+            }
+            if (state.botSpeed !== speed) {
+              state.botSpeed = speed;
+              resetReady(state);
+              log(state, "房主把機器人出牌速度改為「" + botSpeedLabel(speed) +
+                "」，全員準備狀態已重置，請重新準備。");
             }
             return;
           }
@@ -2037,7 +2292,7 @@
         var view = {
           code: state.code, targetCount: state.targetCount, phase: state.phase,
           hostSeatId: state.hostSeatId, round: state.round, gameNo: state.gameNo,
-          pirateKickVariant: state.pirateKickVariant, botDifficulty: state.botDifficulty || "medium",
+          pirateKickVariant: state.pirateKickVariant, botDifficulty: state.botDifficulty || "medium", botSpeed: state.botSpeed || "medium",
           countdownMs: state.countdownEndsAt ? Math.max(0, state.countdownEndsAt - Date.now()) : null,
           prices: Object.assign({}, state.prices),
           bankShares: Object.assign({}, state.bankShares),
@@ -2091,11 +2346,13 @@
         mySeatId: null, myToken: null, code: "", peer: null,
         conns: {}, hostConn: null, connStatus: "", intentionalLeave: false,
         reconnectTries: 0, lastPongAt: 0, connStale: false, countdownDeadline: null,
+        snapshot: null, takingOver: false,
       };
       var ui = {
         name: "", count: 4, joinCode: "", busy: "", homeError: "",
-        kickVariant: true, botDifficulty: "medium", bidAmount: "", chatText: "", rulesOpen: false,
+        kickVariant: true, botDifficulty: "medium", botSpeed: "medium", bidAmount: "", chatText: "", rulesOpen: false,
         loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
+        cardInfo: null, seenGameNo: 0,
       };
       var noticeTimer = null;
       function setNotice(text) {
@@ -2103,6 +2360,22 @@
         el.innerHTML = text ? '<div class="notice">' + esc(text) + "</div>" : "";
         if (noticeTimer) clearTimeout(noticeTimer);
         if (text) noticeTimer = setTimeout(function () { el.innerHTML = ""; }, 5000);
+      }
+      var PUBLIC_GAME_URL = "https://wouldwolf0729.github.io/manila/";
+      function inviteLink(code) { return PUBLIC_GAME_URL + "?room=" + encodeURIComponent(code || ""); }
+      function copyText(text, okMsg) {
+        function done() { setNotice(okMsg); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { setNotice("複製失敗，請手動複製：" + text); }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else fallback();
       }
       function esc(s) {
         return String(s == null ? "" : s)
@@ -2140,6 +2413,35 @@
         });
         if (remain <= 0 && client.mode === "host") hostTick();
       }, 200);
+      function tokenHash(str) {
+        function cyrb(seed) {
+          var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+          for (var i = 0; i < str.length; i++) {
+            var ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+          }
+          h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+          h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+          return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+        }
+        return cyrb(1) + cyrb(2);
+      }
+      // Designated successor: earliest human guest (online preferred). Only
+      // this guest receives the migration snapshot; nobody receives tokens.
+      function successorSeatId(state) {
+        var cands = state.seats.filter(function (x) { return !x.isBot && x.id !== state.hostSeatId; });
+        var pick = cands.filter(function (x) { return x.connState !== "offline"; })[0] || cands[0];
+        return pick ? pick.id : null;
+      }
+      function snapshotForSuccessor(state) {
+        var snap = JSON.parse(JSON.stringify(state));
+        snap.seats.forEach(function (seat) {
+          seat.tokenHash = seat.token ? tokenHash(seat.token) : "";
+          seat.token = "";
+        });
+        return snap;
+      }
       function broadcast() {
         if (client.mode !== "host" || !client.state) return;
         var me = hostSeat();
@@ -2149,7 +2451,9 @@
           var conn = client.conns[seatId];
           var seat = seatById(client.state, seatId);
           if (conn && conn.open && seat) {
-            try { conn.send({ kind: "view", view: buildView(client.state, seat) }); } catch (e) {}
+            var msg = { kind: "view", view: buildView(client.state, seat) };
+            if (seatId === successorSeatId(client.state)) msg.snapshot = snapshotForSuccessor(client.state);
+            try { conn.send(msg); } catch (e) {}
           }
         });
         render();
@@ -2179,8 +2483,19 @@
         advance(client.state);
         if (JSON.stringify(client.state) !== before) broadcast();
       }
-      setInterval(hostTick, 400);
-      document.addEventListener("visibilitychange", function () { if (!document.hidden) hostTick(); });
+      setInterval(hostTick, 200);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) return; // background: keep seat/connection, never mark offline
+        hostTick();
+        if (client.mode === "host") broadcast();
+        if (client.mode === "guest") {
+          if (client.hostConn && client.hostConn.open) {
+            try { client.hostConn.send({ kind: "ping" }); } catch (e) {}
+          } else if (!client.intentionalLeave && !client.takingOver) {
+            maybeTakeover();
+          }
+        }
+      });
       window.addEventListener("focus", hostTick);
       function act(action, args) {
         if (client.mode === "host") {
@@ -2205,7 +2520,7 @@
         }
       }
       // presence
-      var HEARTBEAT_STALE_MS = 18000;
+      var HEARTBEAT_STALE_MS = 150000; // tolerate background timer throttling
       function markSeatOnline(seat) {
         var was = seat.connState;
         seat.online = true; seat.connState = "online"; seat.lastSeenAt = Date.now();
@@ -2245,6 +2560,7 @@
         var state = newRoomState(code, targetCount);
         state.pirateKickVariant = ui.kickVariant;
         state.botDifficulty = ui.botDifficulty;
+        state.botSpeed = ui.botSpeed;
         var host = makeHumanSeat(ui.name.trim().slice(0, 12));
         state.seats.push(host);
         state.hostSeatId = host.id;
@@ -2323,13 +2639,17 @@
             var state = client.state;
             if (!state) { try { conn.send({ kind: "error", message: "房間尚未就緒" }); } catch (e) {} return; }
             var existing = data.token
-              ? state.seats.filter(function (s) { return s.token && s.token === data.token; })[0]
+              ? state.seats.filter(function (s) {
+                  return (s.token && s.token === data.token) ||
+                    (s.tokenHash && s.tokenHash === tokenHash(String(data.token)));
+                })[0]
               : null;
+            if (existing && !existing.token) { existing.token = String(data.token); existing.tokenHash = ""; }
             if (existing) {
               boundSeatId = existing.id;
               var wasOffline = markSeatOnline(existing);
               client.conns[existing.id] = conn;
-              conn.send({ kind: "welcome", seatId: existing.id, token: existing.token, view: buildView(state, existing) });
+              conn.send({ kind: "welcome", seatId: existing.id, token: existing.token, view: buildView(state, existing), snapshot: existing.id === successorSeatId(state) ? snapshotForSuccessor(state) : null });
               if (wasOffline && state.phase !== "lobby" && state.phase !== "finished") {
                 log(state, existing.name + " 已重新連線。");
               }
@@ -2354,7 +2674,7 @@
             client.conns[seat.id] = conn;
             log(state, seat.name + " 加入房間，請在準備室按「準備」。");
             updateCountdown(state);
-            conn.send({ kind: "welcome", seatId: seat.id, token: seat.token, view: buildView(state, seat) });
+            conn.send({ kind: "welcome", seatId: seat.id, token: seat.token, view: buildView(state, seat), snapshot: seat.id === successorSeatId(state) ? snapshotForSuccessor(state) : null });
             broadcast();
             return;
           }
@@ -2439,11 +2759,13 @@
               client.mode = "guest"; client.solo = false; client.code = code;
               client.mySeatId = data.seatId; client.myToken = data.token;
               client.view = data.view; client.connStatus = ""; syncCountdown(client.view);
+              client.snapshot = data.snapshot || null;
               client.reconnectTries = 0; client.lastPongAt = Date.now(); client.connStale = false;
               ui.busy = "";
               render();
             } else if (data.kind === "view") {
               client.view = data.view; client.lastPongAt = Date.now(); client.connStale = false;
+              if ("snapshot" in data) client.snapshot = data.snapshot || null;
               syncCountdown(client.view);
               render();
             } else if (data.kind === "pong") {
@@ -2459,9 +2781,12 @@
             } else if (data.kind === "kicked") {
               client.intentionalLeave = true;
               exitToHome(data.message || "你已被移出房間");
+            } else if (data.kind === "hostTransfer") {
+              if ("snapshot" in data) client.snapshot = data.snapshot || null;
+              setTimeout(function () { maybeTakeover(); }, 400);
             } else if (data.kind === "roomClosed") {
-              client.intentionalLeave = true;
-              exitToHome(data.message || "房主已關閉房間");
+              // Legacy: never force guests out; try host takeover instead.
+              setTimeout(function () { maybeTakeover(); }, 400);
             } else if (data.kind === "left") {
               client.intentionalLeave = true;
               exitToHome("");
@@ -2478,9 +2803,7 @@
               return;
             }
             if (client.mode === "guest") {
-              client.connStatus = "與房主的連線中斷，嘗試重新連線中…";
-              render();
-              scheduleReconnect();
+              maybeTakeover();
             }
           });
           conn.on("error", function () {});
@@ -2500,15 +2823,102 @@
       function scheduleReconnect() {
         if (client.intentionalLeave || client.mode !== "guest") return;
         client.reconnectTries++;
-        if (client.reconnectTries > 6) {
-          client.connStatus = "無法重新連線到房主。房主可能已離開或關閉頁面。";
+        if (client.reconnectTries > 40) {
+          client.connStatus = "仍在等待新房主接手…請保持頁面開啟，或稍後重新加入同一房間碼。";
           render();
-          return;
+          client.reconnectTries = 20; // keep trying, never force-exit the room
         }
         setTimeout(function () {
           if (client.intentionalLeave || client.mode !== "guest") return;
           joinRoom(client.code, true);
         }, 2500);
+      }
+      // ---- host migration: earliest online human guest takes over ----
+      function maybeTakeover() {
+        if (client.mode !== "guest" || client.intentionalLeave || client.takingOver) return;
+        var snap = client.snapshot;
+        var seatList = (snap && snap.seats) || (client.view && client.view.seats) || [];
+        var hostId = snap ? snap.hostSeatId : (client.view && client.view.hostSeatId);
+        var candidates = seatList.filter(function (s) {
+          return !s.isBot && s.id !== hostId;
+        });
+        var successor = candidates.filter(function (s) { return s.connState !== "offline"; })[0] || candidates[0];
+        if (!successor) { scheduleReconnect(); return; }
+        if (successor.id === client.mySeatId && !snap) { scheduleReconnect(); return; }
+        if (successor.id !== client.mySeatId) {
+          client.connStatus = "房主已離線，由 " + successor.name + " 接手主持，重新連線中…（你不用退出房間）";
+          render();
+          scheduleReconnect();
+          return;
+        }
+        client.takingOver = true;
+        client.connStatus = "房主已離線，由你接手主持…";
+        render();
+        claimHostPeer(0);
+      }
+      function claimHostPeer(attempt) {
+        if (typeof Peer === "undefined") { client.takingOver = false; scheduleReconnect(); return; }
+        var peer = new Peer(PEER_PREFIX + client.code.toLowerCase());
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return; settled = true;
+          try { peer.destroy(); } catch (e) {}
+          retryClaim(attempt);
+        }, 6000);
+        function retryClaim(n) {
+          if (n >= 10) {
+            client.takingOver = false;
+            client.connStatus = "等待接手主持中…";
+            render(); scheduleReconnect(); return;
+          }
+          setTimeout(function () { if (client.takingOver) claimHostPeer(n + 1); }, 2000);
+        }
+        peer.on("open", function () {
+          if (settled) return; settled = true; clearTimeout(timer);
+          becomeHost(peer);
+        });
+        peer.on("connection", function (conn) { hostOnConnection(conn); });
+        peer.on("disconnected", function () {
+          if (client.mode === "host") { try { peer.reconnect(); } catch (e) {} }
+        });
+        peer.on("error", function (err) {
+          if (settled) return; settled = true; clearTimeout(timer);
+          try { peer.destroy(); } catch (e) {}
+          // unavailable-id: old host id not freed yet (or host actually back)
+          retryClaim(attempt);
+        });
+      }
+      function becomeHost(peer) {
+        var state = JSON.parse(JSON.stringify(client.snapshot));
+        var oldHostId = state.hostSeatId;
+        var oldHost = seatById(state, oldHostId);
+        if (oldHost) {
+          if (state.phase === "lobby") {
+            state.seats = state.seats.filter(function (s) { return s.id !== oldHostId; });
+          } else {
+            oldHost.botControlled = true; oldHost.connState = "offline"; oldHost.online = false;
+          }
+        }
+        state.hostSeatId = client.mySeatId;
+        var mySeat = seatById(state, client.mySeatId);
+        if (mySeat) { mySeat.token = client.myToken || uid() + uid(); mySeat.tokenHash = ""; client.myToken = mySeat.token; }
+        state.seats.forEach(function (s) {
+          if (s.id === client.mySeatId) {
+            s.connState = "online"; s.online = true; s.botControlled = false; s.lastSeenAt = Date.now();
+          } else if (!s.isBot && s.connState === "offline" && s.id !== oldHostId) {
+            s.connState = "away"; s.lastSeenAt = Date.now();
+          }
+        });
+        log(state, "房主已離線，由 " + seatById(state, client.mySeatId).name + " 接手主持，遊戲繼續（原房主座位" +
+          (state.phase === "lobby" ? "已移除" : "託管給機器人") + "）。");
+        if (client.peer && client.peer !== peer) { try { client.peer.destroy(); } catch (e) {} }
+        client.peer = peer; client.mode = "host"; client.state = state;
+        client.conns = {}; client.hostConn = null; client.takingOver = false;
+        client.connStatus = ""; client.reconnectTries = 0; client.connStale = false;
+        updateCountdown(state);
+        advance(state);
+        broadcast();
+        setNotice("房主已離線，由你接手主持，遊戲繼續。");
       }
       function exitToHome(message) {
         if (client.peer) { try { client.peer.destroy(); } catch (e) {} }
@@ -2517,7 +2927,8 @@
         client.peer = null; client.conns = {}; client.hostConn = null;
         client.connStatus = ""; client.intentionalLeave = false;
         client.reconnectTries = 0; client.lastPongAt = 0; client.connStale = false;
-        client.countdownDeadline = null;
+        client.countdownDeadline = null; client.snapshot = null; client.takingOver = false;
+        ui.cardInfo = null; ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {};
         ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
         render();
         if (message) setNotice(message);
@@ -2527,10 +2938,28 @@
           var guestConns = Object.keys(client.conns)
             .map(function (id) { return client.conns[id]; })
             .filter(function (c) { return c && c.open; });
-          guestConns.forEach(function (c) {
-            try { c.send({ kind: "roomClosed", message: "房主已離開，房間關閉" }); } catch (e) {}
+          var otherHumans = client.state.seats.filter(function (s) {
+            return !s.isBot && s.id !== client.state.hostSeatId;
           });
-          if (!guestConns.length) exitToHome("");
+          if (guestConns.length && otherHumans.length) {
+            // Hand over: guests keep the room/game, earliest human becomes host.
+            var me = hostSeat();
+            if (client.state.phase === "lobby") {
+              client.state.seats = client.state.seats.filter(function (s) { return s.id !== me.id; });
+            } else if (me) {
+              me.botControlled = true; me.connState = "offline"; me.online = false;
+            }
+            log(client.state, "房主離開，由下一位玩家接手主持，遊戲繼續。");
+            var snap = snapshotForSuccessor(client.state);
+            var succId = successorSeatId(client.state);
+            Object.keys(client.conns).forEach(function (seatId) {
+              var c = client.conns[seatId];
+              if (c && c.open) {
+                try { c.send({ kind: "hostTransfer", snapshot: seatId === succId ? snap : null }); } catch (e) {}
+              }
+            });
+            setTimeout(function () { exitToHome("你已離開，房間由下一位玩家接手繼續。"); }, 450);
+          } else if (!guestConns.length) exitToHome("");
           else setTimeout(function () { exitToHome(""); }, 350);
           return;
         }
@@ -2592,6 +3021,17 @@
           esc((BOT_DIFFICULTIES.filter(function (d) { return d.id === current; })[0] || BOT_DIFFICULTIES[1]).desc) +
           "</p>";
       }
+      function speedRowHtml(current, attr) {
+        return '<div class="count-row">' + BOT_SPEEDS.map(function (d) {
+          return '<button type="button" class="count-btn' + (current === d.id ? " on" : "") +
+            '" data-act="' + attr + '" data-speed="' + d.id + '" aria-pressed="' +
+            (current === d.id ? "true" : "false") + '">' + d.label + "</button>";
+        }).join("") + "</div>";
+      }
+      function copyButtonsHtml(code) {
+        return ' <button type="button" class="copy-btn" data-act="copyCode">複製房間碼</button>' +
+          ' <button type="button" class="copy-btn" data-act="copyLink">複製邀請連結</button>';
+      }
       function renderHome() {
         var h = '<div class="wrap">' +
           '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
@@ -2606,6 +3046,7 @@
           '<label class="lbl">玩家人數（3 人局每人 4 名工人）</label>' + countRowHtml(ui.count, "homeCount") +
           '<label class="lbl">機器人難度（全房機器人共用，含託管）</label>' +
           difficultyRowHtml(ui.botDifficulty, "homeDifficulty") +
+          '<label class="lbl">機器人出牌速度</label>' + speedRowHtml(ui.botSpeed, "homeSpeed") +
           '<label class="check-row"><input type="checkbox" id="kickVariant"' + (ui.kickVariant ? " checked" : "") + ">" +
           "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
           '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間（進準備室）</button>' +
@@ -2645,7 +3086,7 @@
         if (s.isBot) return ["bot", "機器人"];
         if (s.botControlled) return ["bot", "託管中"];
         if (s.connState === "online") return ["online", "連線中"];
-        if (s.connState === "away") return ["away", "未回應"];
+        if (s.connState === "away") return ["online", "連線中"]; // background tab: still connected
         return ["offline", "離線"];
       }
       function playersHtml(view) {
@@ -2729,8 +3170,8 @@
             cells += '<div class="price-step' + (i === idx ? " current" : "") + '" style="background:' + w.color + '">' +
               PRICE_STEPS[i] + (i === idx ? " ●" : "") + "</div>";
           }
-          return '<div class="price-col"><div class="pw">' + w.name + "</div>" + cells +
-            '<div class="bank">銀行剩 ' + view.bankShares[w.id] + " 張</div></div>";
+          return '<div class="price-col"><button type="button" class="pw pw-btn" data-act="cardInfo" data-ware="' + w.id + '" title="看' + w.name + '效果">' + w.name + "</button>" + cells +
+            '<div class="bank">剩 ' + view.bankShares[w.id] + " 張</div></div>";
         }).join("");
         return '<div class="board-price"><div class="bamboo"><h3 class="serif">黑市價格表</h3>' +
           '<div class="price-board">' + cols + "</div>" +
@@ -2773,7 +3214,7 @@
             return '<span class="slot">船員格 ' + cost + " 元</span>";
           }).join("");
           return '<div class="lane"><div class="lane-head">' +
-            '<span class="ware-chip" style="background:' + w.color + '">' + w.name + "船</span>" +
+            '<button type="button" class="ware-chip" data-act="cardInfo" data-ware="' + w.id + '" style="background:' + w.color + '">' + w.name + "船</button>" +
             '<span class="tag">' + statusText + '</span>' +
             '<span class="tag">總薪水 ' + w.payout + " 元</span>" +
             (ship.crew.length ? '<span class="tag">入港每人 ' + Math.floor(w.payout / ship.crew.length) + " 元</span>" : "") +
@@ -2859,8 +3300,8 @@
         var me = view.me;
         var chips = WARES.map(function (w) {
           var out = "";
-          if (me.shares[w.id]) out += '<span class="share-chip" style="background:' + w.color + '">' + w.name + " ×" + me.shares[w.id] + "</span>";
-          if (me.encumbered[w.id]) out += '<span class="share-chip enc" style="background:' + w.color + '">' + w.name + " 貸款中 ×" + me.encumbered[w.id] + "</span>";
+          if (me.shares[w.id]) out += '<button type="button" class="share-chip" data-act="cardInfo" data-ware="' + w.id + '" style="background:' + w.color + '">' + w.name + " ×" + me.shares[w.id] + "</button>";
+          if (me.encumbered[w.id]) out += '<button type="button" class="share-chip enc" data-act="cardInfo" data-ware="' + w.id + '" style="background:' + w.color + '">' + w.name + " 貸款中 ×" + me.encumbered[w.id] + "</button>";
           return out;
         }).join("");
         var canTransact = view.phase !== "finished";
@@ -2874,6 +3315,7 @@
         return '<section class="panel"><h2 class="sec serif">我的資產（只有你看得到股票種類）</h2>' +
           "<p style=\"margin:.2rem 0\">現金 <b>" + me.cash + " 元</b>・現金加可貸款上限 <b>" + me.maxAffordable + " 元</b></p>" +
           "<div>" + (chips || '<span class="muted">沒有股票</span>') + "</div>" +
+          '<p class="muted small-text">點股票牌面可看該貨物的效果說明。</p>' +
           (canTransact && (loanBtns || redeemBtns)
             ? '<div class="row mt">' + loanBtns + redeemBtns + "</div>" +
               '<p class="muted small-text">貸款每張得 12 元，贖回每張付 15 元；付款不足時系統也會自動貸款。</p>'
@@ -2925,7 +3367,7 @@
             blockers.push("連線中斷：" + offlineHumans.map(function (x) { return x.name; }).join("、") +
               "（重新連線後才能開始）");
           }
-          h += "<p>房間碼 <b style=\"font-size:1.3rem;letter-spacing:.2em\">" + esc(view.code) + "</b></p>" +
+          h += "<p>房間碼 <b style=\"font-size:1.3rem;letter-spacing:.2em\">" + esc(view.code) + "</b>" + copyButtonsHtml(view.code) + "</p>" +
             "<p class=\"small-text muted\">把這個頁面的連結和房間碼傳給朋友，朋友不用帳號就能加入準備室。" +
             "開局前有兩個步驟：先由房主<b>設定</b>，再<b>大家都按準備</b>；全部完成後自動倒數 3 秒開始，" +
             "房主也不能跳過未準備的玩家直接開始。對局時房主請保持頁面開啟。</p>";
@@ -2937,7 +3379,8 @@
             '<span class="tag">設定人數 <b>' + view.targetCount + ' 人</b></span>' +
             '<span class="tag">目前座位 <b>' + view.seats.length + '／' + view.targetCount + '</b></span>' +
             '<span class="tag">真人 <b>' + humans.length + '</b>＋機器人 <b>' + bots.length + '</b></span>' +
-            '<span class="tag">機器人難度 <b>' + botDifficultyLabel(view.botDifficulty) + "</b></span>" +
+            (bots.length ? '<span class="tag">機器人難度 <b>' + botDifficultyLabel(view.botDifficulty) + "</b></span>" +
+            '<span class="tag">機器人速度 <b>' + botSpeedLabel(view.botSpeed) + "</b></span>" : "") +
             '<span class="tag">海盜踢人變體 <b>' + (view.pirateKickVariant ? "開啟" : "關閉") + "</b></span></div>";
           if (isHost) {
             h += '<label class="lbl">玩家人數（3～5）</label>' + countRowHtml(view.targetCount, "lobbyCount") +
@@ -2951,9 +3394,10 @@
               "＝" + view.seats.length + "／設定 " + view.targetCount + " 人</span></div>" +
               '<label class="lbl">機器人難度（全房機器人共用，含託管）</label>' +
               difficultyRowHtml(view.botDifficulty, "lobbyDifficulty") +
+              '<label class="lbl">機器人出牌速度</label>' + speedRowHtml(view.botSpeed, "lobbySpeed") +
               '<label class="check-row"><input type="checkbox" id="lobbyKickVariant"' + (view.pirateKickVariant ? " checked" : "") + ">" +
               "<span><b>海盜踢人變體</b>（船滿時可踢一人下水）</span></label>" +
-              '<p class="small-text muted">你更改人數、機器人數量、機器人難度或變體規則時，所有真人的準備狀態會重置、倒數停止，請大家重新按準備。</p>';
+              '<p class="small-text muted">你更改人數、機器人數量、機器人難度、速度或變體規則時，所有真人的準備狀態會重置、倒數停止，請大家重新按準備。</p>';
           } else {
             h += '<p class="small-text muted">以上是目前設定。房主更改任何設定時，所有真人的準備狀態會重置、倒數停止，請重新按準備。</p>';
           }
@@ -3150,17 +3594,35 @@
         h += "</section>";
         return h;
       }
-      function roomControlsHtml(view) {
-        var h = '<section class="panel"><h2 class="sec serif">房間</h2><div class="row">';
+      function topControlsHtml(view) {
+        var h = '<div class="top-controls">';
         if (client.mode === "host" && view.phase !== "lobby" && view.phase !== "finished") {
           h += ui.confirmAbort
-            ? '<button class="btn danger" data-act="abort">確認中止對局回大廳</button><button class="btn" data-act="cancelAbort">取消</button>'
-            : '<button class="btn danger" data-act="confirmAbort">中止對局</button>';
+            ? '<button class="danger" data-act="abort">確認中止</button><button data-act="cancelAbort">取消</button>'
+            : '<button class="danger" data-act="confirmAbort">中止遊戲</button>';
         }
+        var otherHumans = view.seats.some(function (s) { return !s.isBot && s.id !== client.mySeatId; });
         h += ui.confirmLeave
-          ? '<button class="btn danger" data-act="leave">確認離開' + (client.mode === "host" ? "（房間將關閉）" : "") + '</button><button class="btn" data-act="cancelLeave">取消</button>'
-          : '<button class="btn" data-act="confirmLeave">離開房間</button>';
-        return h + "</div></section>";
+          ? '<button class="danger" data-act="leave">確認離開' +
+            (client.mode === "host" && otherHumans ? "（由下一位接手）" : "") +
+            '</button><button data-act="cancelLeave">取消</button>'
+          : '<button data-act="confirmLeave">離開房間</button>';
+        return h + "</div>";
+      }
+      function cardInfoHtml(view) {
+        if (!ui.cardInfo || !WARE[ui.cardInfo]) return "";
+        var w = WARE[ui.cardInfo];
+        var price = PRICE_STEPS[view.prices[w.id]];
+        return '<div class="card-modal-backdrop" data-act="closeCardInfo"><div class="card-modal" role="dialog" aria-label="' + w.name + '效果">' +
+          '<h3><span class="ware-chip" style="background:' + w.color + '">' + w.name + "</span> 貨物／股票效果</h3>" +
+          "<p><b>入港總薪水：</b>" + w.payout + " 元，由船上船員平分（餘數歸銀行）。</p>" +
+          "<p><b>船員格費用（依序）：</b>" + w.crewCosts.join("、") + " 元，派工人上船時立刻支付。</p>" +
+          "<p><b>黑市價格：</b>目前 " + price + " 元；船入港（或被海盜開往港口）時漲 1 格（0→5→10→20→30），任一貨物到 30 元遊戲結束，股票以黑市價計入總財富。</p>" +
+          "<p><b>停在 13：</b>第 2 次擲骰後海盜可偷渡上船；第 3 次後仍停 13 會被海盜搶劫總薪水（無海盜則入港）。</p>" +
+          "<p><b>股票：</b>船長可買 1 張（依黑市價，低於 5 元以 5 元買），銀行剩 " + view.bankShares[w.id] +
+          " 張，你持有 " + view.me.shares[w.id] + " 張" + (view.me.encumbered[w.id] ? "（貸款中 " + view.me.encumbered[w.id] + " 張）" : "") +
+          "。貸款每張得 12 元、贖回每張付 15 元，貸款中的股票不計市值。</p>" +
+          '<div class="row mt"><button class="btn primary" data-act="closeCardInfo">關閉</button></div></div></div>';
       }
       function logHtml(view) {
         var items = [];
@@ -3193,6 +3655,76 @@
           default: return "";
         }
       }
+      // Format A (left player list + central board + right pill actions +
+      // bottom big hand): Manila's board is large (lanes/port/yard/prices)
+      // so it needs the center; cash/workers/shares read best as a left list.
+      function scoutPlayersHtml(view) {
+        var isHost = client.mode === "host";
+        return view.seats.map(function (s, i) {
+          var cl = connLabel(s);
+          var fg = i % 5 === 0 ? "#422006" : "#fff";
+          var tags = "";
+          if (s.id === view.hostSeatId) tags += ' <span class="tag">房主</span>';
+          if (s.id === view.captainId) tags += ' <span class="tag">船長</span>';
+          if (view.phase === "auction" && view.auction && view.auction.passed[s.id]) tags += ' <span class="tag">已 PASS</span>';
+          var backs = "";
+          for (var b = 0; b < Math.min(s.shareCount, 5); b++) backs += "<i></i>";
+          var controls = "";
+          if (isHost && s.id !== view.hostSeatId && !s.isBot && view.phase !== "finished") {
+            controls = '<div class="p-ctl"><button class="btn small" data-act="trustee" data-seat="' + s.id +
+              '" data-on="' + (s.botControlled ? "0" : "1") + '">' +
+              (s.botControlled ? "取消託管" : "託管給機器人") + "</button></div>";
+          }
+          return '<div class="scout-player' + (view.turnSeatId === s.id ? " turn" : "") +
+            (s.id === client.mySeatId ? " me" : "") + '">' +
+            '<div class="p-main"><span class="scout-avatar" style="background:' + SEAT_COLORS[i % 5] +
+            ";color:" + fg + '">' + esc(s.name.slice(0, 1)) + "</span>" +
+            '<span class="scout-pill"><span class="pill-ic">$</span>' + s.cash +
+            '<span class="sep">|</span>工人 ' + (s.workersLeft == null ? "—" : s.workersLeft) + "</span></div>" +
+            '<div class="p-name">' + esc(s.name) + (s.id === client.mySeatId ? "（你）" : "") + tags +
+            '<span class="card-backs" title="股票 ' + s.shareCount + ' 張">' + backs + "</span></div>" +
+            '<div class="p-sub"><span class="dot ' + cl[0] + '"></span> ' + cl[1] +
+            (s.isBot || s.botControlled ? "・" + botDifficultyLabel(view.botDifficulty) : "") +
+            "・股票 " + s.shareCount + " 張" +
+            (s.encumberedCount ? "（貸款中 " + s.encumberedCount + "）" : "") + "</div>" +
+            controls + "</div>";
+        }).join("");
+      }
+      function scoutHandHtml(view) {
+        var me = view.me;
+        var total = WARES.reduce(function (n, w) { return n + me.shares[w.id] + me.encumbered[w.id]; }, 0);
+        var meSeat = seatOf(view, client.mySeatId);
+        var cards = WARES.map(function (w) {
+          var n = me.shares[w.id], enc = me.encumbered[w.id];
+          return '<button type="button" class="hand-card' + (n + enc ? "" : " none") +
+            '" data-act="cardInfo" data-ware="' + w.id + '" style="background:linear-gradient(160deg,' +
+            w.color + "," + w.color + ' 60%,rgba(0,0,0,.35))" title="點看' + w.name + '效果">' +
+            '<span class="hc-count">×' + (n + enc) + "</span>" +
+            '<span class="hc-price">' + PRICE_STEPS[view.prices[w.id]] + "<small> 元</small></span>" +
+            '<span class="hc-name">' + w.name + "</span>" +
+            '<span class="hc-line">黑市價・入港總薪水 ' + w.payout + " 元</span>" +
+            '<span class="hc-line">船員格 ' + w.crewCosts.join("／") + " 元</span>" +
+            '<span class="hc-line">銀行剩 ' + view.bankShares[w.id] + " 張</span>" +
+            (enc ? '<span class="hc-enc">貸款中 ×' + enc + "</span>" : "") +
+            "</button>";
+        }).join("");
+        var canTransact = view.phase !== "finished";
+        var loanBtns = WARES.filter(function (w) { return me.shares[w.id] > 0; }).map(function (w) {
+          return '<button class="btn small" data-act="loan" data-ware="' + w.id + '">押' + w.name + "貸 12 元</button>";
+        }).join("");
+        var redeemBtns = WARES.filter(function (w) { return me.encumbered[w.id] > 0; }).map(function (w) {
+          return '<button class="btn small" data-act="redeem" data-ware="' + w.id + '"' +
+            (me.cash < LOAN_REPAY ? " disabled" : "") + ">付 15 元贖回" + w.name + "</button>";
+        }).join("");
+        return '<section class="scout-bottom"><div class="hand-head">你的股票（' + total + ' 張） ' +
+          '<span class="tag">現金 ' + me.cash + ' 元</span> <span class="tag">可貸上限 ' + me.maxAffordable + ' 元</span> ' +
+          '<span class="tag">剩餘工人 ' + (meSeat && meSeat.workersLeft != null ? meSeat.workersLeft : "—") + "</span></div>" +
+          '<div class="hand-sub">股票種類只有你看得到。點大張牌面看該貨物效果；貸款每張得 12 元、贖回每張付 15 元，付款不足時系統會自動貸款。</div>' +
+          '<div class="hand-cards">' + cards + "</div>" +
+          (canTransact && (loanBtns || redeemBtns)
+            ? '<div class="hand-actions">' + loanBtns + redeemBtns + "</div>" : "") +
+          "</section>";
+      }
       function renderGame() {
         var view = client.view;
         if (!view) return;
@@ -3207,25 +3739,58 @@
             : "等待 " + seatName(view, view.turnSeatId) + " 行動…";
         var connWarn = "";
         if (client.connStatus) connWarn = '<p class="panel" style="color:var(--danger)">' + esc(client.connStatus) + "</p>";
-        else if (client.connStale) connWarn = '<p class="panel" style="color:var(--brass)">與房主的連線似乎不穩，正在確認…</p>';
-        var h = '<div class="wrap">' +
-          '<div class="status-banner"><div class="big serif">' + esc(phaseTitle(view)) + "</div>" +
-          '<div class="row" style="margin-top:.3rem"><span class="tag">房間碼 ' + esc(view.code) + "</span>" +
-          '<span class="tag">' + (client.solo ? "單人測試" : client.mode === "host" ? "你是房主（主持連線）" : "已連線到房主") + "</span>" +
-          '<span class="tag">機器人難度 ' + botDifficultyLabel(view.botDifficulty) + "</span>" +
-          '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
-          (turnText ? "<b>" + esc(turnText) + "</b>" : "") +
-          (view.phase === "lobby" && view.countdownMs != null
-            ? '<b><span data-countdown-num>' + Math.max(1, Math.ceil(view.countdownMs / 1000)) + "</span> 秒後自動開始</b>"
-            : "") +
-          "</div></div>" +
-          connWarn +
-          '<div class="action-sticky' + (view.phase === "lobby" ? " lobby" : "") + '">' + actionHtml(view) + "</div>" +
-          '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
-          '<div class="ga-side">' + playersHtml(view) + myAssetsHtml(view) +
-          (view.phase === "settle" || view.phase === "finished" ? ledgerHtml(view) : "") +
-          logHtml(view) + roomControlsHtml(view) + "</div>" +
-          '<div class="ga-rules">' + rulesHtml() + "</div></div></div>";
+        else if (client.connStale) connWarn = '<p class="panel" style="color:var(--brass)">正在與房主同步狀態…</p>';
+        if (view.gameNo !== ui.seenGameNo) {
+          ui.seenGameNo = view.gameNo;
+          ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
+        }
+        var anyBots = view.seats.some(function (s) { return s.isBot || s.botControlled; });
+        var h;
+        if (view.phase === "lobby") {
+          h = topControlsHtml(view) + '<div class="wrap">' +
+            '<div class="status-banner"><div class="big serif">' + esc(phaseTitle(view)) + "</div>" +
+            '<div class="row" style="margin-top:.3rem"><span class="tag">房間碼 ' + esc(view.code) + "</span>" +
+            copyButtonsHtml(view.code) +
+            '<span class="tag">' + (client.solo ? "單人測試" : client.mode === "host" ? "你是房主（主持連線）" : "已連線到房主") + "</span>" +
+            (anyBots ? '<span class="tag">機器人難度 ' + botDifficultyLabel(view.botDifficulty) + "・速度 " + botSpeedLabel(view.botSpeed) + "</span>" : "") +
+            '<span class="tag">海盜踢人變體' + (view.pirateKickVariant ? "開" : "關") + "</span>" +
+            (turnText ? "<b>" + esc(turnText) + "</b>" : "") +
+            (view.countdownMs != null
+              ? '<b><span data-countdown-num>' + Math.max(1, Math.ceil(view.countdownMs / 1000)) + "</span> 秒後自動開始</b>"
+              : "") +
+            "</div></div>" +
+            connWarn +
+            '<div class="action-sticky lobby">' + actionHtml(view) + "</div>" +
+            '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
+            '<div class="ga-side">' + playersHtml(view) + logHtml(view) + "</div>" +
+            '<div class="ga-rules">' + rulesHtml() + "</div></div></div>" + cardInfoHtml(view);
+        } else {
+          var lastLog = view.log.length ? view.log[view.log.length - 1].t : "";
+          var bubble = turnText || lastLog;
+          h = topControlsHtml(view) + '<div class="scout-wrap">' +
+            '<div class="scout-top">' +
+            '<div class="scout-round"><span class="r-label">航程</span>' +
+            '<span class="r-num">' + view.round + "<small> 回合</small></span></div>" +
+            '<div class="scout-titlebar"><span class="phase serif">' + esc(phaseTitle(view)) + "</span>" +
+            '<span class="sub">' + (client.solo ? "快速單人測試" : client.mode === "host" ? "你是房主" : "已連線") +
+            "・" + view.seats.length + " 人" +
+            (anyBots ? "・機器人難度：" + botDifficultyLabel(view.botDifficulty) + "・速度：" + botSpeedLabel(view.botSpeed) : "") +
+            "・海盜踢人變體" + (view.pirateKickVariant ? "開" : "關") + "</span>" +
+            '<span class="tag">房間碼 ' + esc(view.code) + "</span>" + copyButtonsHtml(view.code) +
+            "</div></div>" +
+            (bubble ? '<div class="scout-msgrow"><div class="scout-bubble">' + esc(bubble) + "</div></div>" : "") +
+            connWarn +
+            '<div class="scout-grid">' +
+            '<aside class="scout-left">' + scoutPlayersHtml(view) + "</aside>" +
+            '<main class="scout-center">' + boardHtml(view) +
+            (view.phase === "settle" || view.phase === "finished" ? ledgerHtml(view) : "") +
+            "</main>" +
+            '<aside class="scout-right">' + actionHtml(view) + "</aside>" +
+            "</div>" +
+            scoutHandHtml(view) +
+            '<div class="scout-below">' + logHtml(view) + rulesHtml() + "</div>" +
+            "</div>" + cardInfoHtml(view);
+        }
         document.getElementById("app").innerHTML = h;
         var logBox = document.getElementById("logBox");
         if (logBox) logBox.scrollTop = logBox.scrollHeight;
@@ -3269,6 +3834,12 @@
         switch (a) {
           case "homeCount": ui.count = Number(btn.getAttribute("data-n")); render(); break;
           case "homeDifficulty": ui.botDifficulty = btn.getAttribute("data-level"); render(); break;
+          case "homeSpeed": ui.botSpeed = btn.getAttribute("data-speed"); render(); break;
+          case "lobbySpeed": act("setBotSpeed", { speed: btn.getAttribute("data-speed") }); break;
+          case "copyCode": copyText(client.view ? client.view.code : client.code, "房間碼已複製"); break;
+          case "copyLink": copyText(inviteLink(client.view ? client.view.code : client.code), "邀請連結已複製，朋友開啟後房間碼會自動帶入"); break;
+          case "cardInfo": ui.cardInfo = btn.getAttribute("data-ware"); render(); break;
+          case "closeCardInfo": ui.cardInfo = null; render(); break;
           case "lobbyDifficulty": act("setBotDifficulty", { level: btn.getAttribute("data-level") }); break;
           case "createRoom": createRoom(0); break;
           case "quickSolo": quickSolo(); break;
@@ -3349,6 +3920,10 @@
           case "leave": ui.confirmLeave = false; leaveRoom(); break;
         }
       });
+      try {
+        var roomParam = new URLSearchParams(window.location.search).get("room");
+        if (roomParam) ui.joinCode = roomParam.trim().toUpperCase().slice(0, 6);
+      } catch (e) {}
       render();
     </script>
   </body>
