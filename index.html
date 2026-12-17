@@ -923,10 +923,10 @@
         { id: "expert", label: "專家", desc: "精算骰子機率、股票增值與貸款成本，並針對領先者佈局。" },
       ];
       var BOT_SPEEDS = [
-        { id: "xslow", label: "超慢（思考3倍）", factor: 3 },
-        { id: "slow", label: "慢（思考2倍）", factor: 2 },
-        { id: "medium", label: "中（思考1倍）", factor: 1 },
-        { id: "fast", label: "快（思考0.5倍）", factor: 0.5 },
+        { id: "xslow", label: "超慢", factor: 6 },
+        { id: "slow", label: "慢", factor: 4 },
+        { id: "medium", label: "中", factor: 2 },
+        { id: "fast", label: "快", factor: 1 },
       ];
       function normalizeBotSpeed(id) {
         if (id === "normal" || id === "mid" || id === 1 || id === "1") id = "medium";
@@ -934,11 +934,11 @@
       }
       function botSpeedLabel(id) {
         var d = BOT_SPEEDS.filter(function (x) { return x.id === normalizeBotSpeed(id); })[0];
-        return d ? d.label : "中（思考1倍）";
+        return d ? d.label : "中";
       }
       function botDelayMs(state) {
         var d = BOT_SPEEDS.filter(function (x) { return x.id === normalizeBotSpeed(state && state.botSpeed); })[0];
-        return Math.round(650 * (d ? d.factor : 1));
+        return Math.round(650 * (d ? d.factor : 2));
       }
       function hasBots(state) {
         return state.seats.some(function (s) { return s.isBot || s.botControlled; });
