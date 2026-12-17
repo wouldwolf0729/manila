@@ -787,6 +787,46 @@
         .note-field { min-height: 7rem; }
         .scout-right .btn { min-height: 3.2rem; font-size: 1rem; }
       }
+      /* 手機／平板直式玩家列：名字一律橫排，絕不被擠成一字一行。
+         頭像縮小、名字放頭像右邊橫排；現金藥丸與狀態各占整行橫排。 */
+      @media (max-width: 900px) and (orientation: portrait) {
+        .scout-player {
+          display: grid; min-width: 0; padding: .45rem .5rem;
+          grid-template-columns: 34px minmax(0, 1fr);
+          grid-template-areas: "avatar name" "pill pill" "sub sub" "ctl ctl";
+          column-gap: .45rem; row-gap: .3rem; align-items: center;
+        }
+        .scout-player .p-main { display: contents; }
+        .scout-avatar {
+          grid-area: avatar; width: 34px; height: 34px;
+          font-size: 1rem; border-width: 2px;
+        }
+        .scout-player .p-name {
+          grid-area: name; margin: 0; min-width: 0; line-height: 1.25;
+          writing-mode: horizontal-tb; word-break: keep-all; overflow-wrap: break-word;
+        }
+        .scout-player .p-name .tag { font-size: .68rem; padding: .05rem .4rem; }
+        .scout-player .card-backs { margin-left: .25rem; }
+        .scout-player .card-backs i { width: 10px; height: 15px; }
+        .scout-pill {
+          grid-area: pill; min-width: 0; text-align: center;
+          padding: .3rem .5rem; font-size: .9rem; line-height: 1.3;
+          writing-mode: horizontal-tb; word-break: keep-all; overflow-wrap: break-word;
+        }
+        .scout-player .p-sub {
+          grid-area: sub; margin: 0; min-width: 0; line-height: 1.35;
+          writing-mode: horizontal-tb; word-break: keep-all; overflow-wrap: break-word;
+        }
+        .scout-player .p-ctl { grid-area: ctl; margin: 0; }
+        .scout-player .p-ctl .btn { width: 100%; }
+        .player-row b, .ready-row b, .board-legend .lg {
+          writing-mode: horizontal-tb; word-break: keep-all; overflow-wrap: break-word;
+        }
+      }
+      @media (max-width: 640px) and (orientation: portrait) {
+        /* 直式手機固定兩欄玩家卡，每欄夠寬讓名字橫排，不逐字直排 */
+        .scout-left { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+      }
       /* 手機橫式（矮螢幕）：三欄並排看全場，不用上下捲找行動按鈕 */
       @media (orientation: landscape) and (max-height: 560px) and (min-width: 700px) and (max-width: 1199px) {
         .scout-wrap { padding: 3.35rem .55rem .8rem; }
