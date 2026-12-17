@@ -1,9 +1,27 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      /* 主題：網址 ?theme=light|dark 優先並寫回；其次讀總站共用的 bg-theme
+         （舊總站鍵 board-games-theme 也認）；都沒有預設淺色（白底黑字）。 */
+      (function () {
+        var t = "light";
+        try {
+          var q = new URLSearchParams(window.location.search).get("theme");
+          if (q === "light" || q === "dark") {
+            t = q;
+            try { localStorage.setItem("bg-theme", t); localStorage.setItem("board-games-theme", t); } catch (e) {}
+          } else {
+            var saved = localStorage.getItem("bg-theme") || localStorage.getItem("board-games-theme");
+            if (saved === "dark" || saved === "light") t = saved;
+          }
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
     <link rel="icon" href="data:," />
     <title>馬尼拉</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,42 +29,43 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #dcebe8;
-        --surface: #f4f8f5;
-        --surface2: #e2efe9;
-        --text: #17312e;
-        --dim: #55706a;
-        --border: #a9c4ba;
-        --accent: #0f766e;
+      :root, :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface2: #f3f3f3;
+        --text: #111111;
+        --dim: #444444;
+        --border: #c8c8c8;
+        --accent: #0b5f57;
         --on-accent: #ffffff;
-        --brass: #9a6b1f;
-        --danger: #b3372a;
-        --sea1: #2a9d8f;
-        --sea2: #177e74;
+        --brass: #7a5200;
+        --danger: #b3261e;
+        --sea1: #1b8a7d;
+        --sea2: #0d5a52;
         --sea-text: #ffffff;
         --wood: #8a5a33;
         --chip: #ffffff;
+        --highlight: #ffe45c;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0a1a20;
-          --surface: #12262e;
-          --surface2: #18313b;
-          --text: #e8f2ee;
-          --dim: #9db8b0;
-          --border: #2c4a52;
-          --accent: #2dd4bf;
-          --on-accent: #06231f;
-          --brass: #d9a94f;
-          --danger: #f08a7a;
-          --sea1: #14665e;
-          --sea2: #0d4a47;
-          --sea-text: #eafffa;
-          --wood: #a9743f;
-          --chip: #1d3a44;
-        }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #000000;
+        --surface: #0d0d0d;
+        --surface2: #1c1c1c;
+        --text: #ffffff;
+        --dim: #d4d4d4;
+        --border: #4a4a4a;
+        --accent: #2dd4bf;
+        --on-accent: #000000;
+        --brass: #ffd97a;
+        --danger: #ff9a8a;
+        --sea1: #0f5f56;
+        --sea2: #083f3a;
+        --sea-text: #ffffff;
+        --wood: #a9743f;
+        --chip: #1c1c1c;
+        --highlight: #ffd400;
       }
       * { box-sizing: border-box; }
       body {
@@ -263,7 +282,7 @@
       .ready-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
       .tag.ready-on { background: #d9f2e2; color: #14532d; border-color: #7fc79b; font-weight: 800; }
       .tag.ready-off { background: var(--surface2); color: var(--dim); }
-      @media (prefers-color-scheme: dark) {
+      @media (min-width: 999999px) {
         .tag.ready-on { background: #14382a; color: #9fe8bd; border-color: #2c6b4c; }
       }
       /* pre-game two steps: settings, then ready */
@@ -295,7 +314,7 @@
       .countdown-num { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
       .blocker-list { margin: .4rem 0 0; padding-left: 1.25rem; }
       .blocker-list li { margin: .2rem 0; }
-      @media (prefers-color-scheme: dark) {
+      @media (min-width: 999999px) {
         .start-status.counting { background: #14382a; color: #9fe8bd; border-color: #2c6b4c; }
         .ready-big.on { background: #1e6b45; border-color: #2c6b4c; }
       }
@@ -561,6 +580,231 @@
         .hand-card .hc-price { font-size: 2rem; }
         .scout-bubble { border-radius: 1.2rem; }
       }
+
+      /* ===== 主題嚴格對比（淺色白底黑字／深色黑底白字）＋不遮擋版面 =====
+         覆寫上方舊的彩色底白字設定：所有文字區一律淺底深字、深底淺字。
+         棋盤海面與貨物色是遊戲本體，文字仍維持高對比。 */
+      html, body { max-width: 100%; overflow-x: clip; }
+      body { background: var(--bg); color: var(--text); }
+      p, li, td, th, .tag, .zone-title, .zone-desc { overflow-wrap: anywhere; }
+      .tag { background: var(--surface2); color: var(--text); border-color: var(--border); white-space: normal; }
+      .panel { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .btn { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .btn.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+      .field { background: var(--bg); color: var(--text); border-color: var(--border); }
+      .field::placeholder { color: var(--dim); opacity: 1; }
+      .copy-btn { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .count-btn { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .count-btn.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .step-block { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .step-head .step-sub { color: var(--dim); }
+      .setting-summary .tag { background: var(--surface); color: var(--text); }
+      .start-status.waiting { background: var(--surface2); color: var(--text); }
+      .notice { background: var(--text); color: var(--bg); border: 1px solid var(--border); }
+      .card-modal { background: var(--surface); color: var(--text); border-color: var(--border); }
+      table.values { table-layout: fixed; }
+      .load-row { flex-wrap: wrap; gap: .45rem .6rem; }
+      .check-row > span { min-width: 0; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+        outline: 3px solid var(--accent); outline-offset: 2px;
+      }
+      /* 固定右上按鈕（主題／中止／離開）：頁面頂部先留一整條空白，永遠不蓋標題與狀態 */
+      .top-controls {
+        top: .4rem; right: .4rem; max-width: calc(100vw - .8rem);
+        flex-wrap: wrap; justify-content: flex-end;
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: .75rem; padding: .25rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,.15);
+      }
+      .top-controls button {
+        min-height: 2rem; padding: .25rem .6rem; font-size: .8rem;
+        background: var(--surface); color: var(--text); border-color: var(--border);
+      }
+      .top-controls button.danger { color: var(--danger); border-color: var(--danger); background: var(--surface); }
+      .top-controls .theme-btn { font-weight: 800; }
+      .wrap { padding-top: 3.35rem; }
+      .home-hero, .status-banner {
+        background: var(--surface); color: var(--text);
+        border: 2px solid var(--accent); box-shadow: none;
+      }
+      .status-banner { padding-right: 1.1rem; }
+      .home-hero h1 { color: var(--text); }
+      .status-banner .tag { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .status-banner .copy-btn { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      /* 對局畫面 */
+      .scout-wrap {
+        background: var(--bg); color: var(--text);
+        padding-top: 3.35rem; min-height: 100dvh;
+      }
+      .scout-top { padding-right: 0; }
+      .scout-round { background: var(--surface); color: var(--text); border: 2px solid var(--border); }
+      .scout-round .r-label, .scout-round .r-num small { color: var(--dim); }
+      .scout-round .r-num { color: var(--text); }
+      .scout-titlebar { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+      .scout-titlebar .phase { color: var(--text); }
+      .scout-titlebar .sub { color: var(--dim); }
+      .scout-titlebar .tag { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .scout-titlebar .copy-btn { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .scout-bubble {
+        background: var(--surface); color: var(--text); border: 1px solid var(--border);
+        box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      }
+      .scout-grid { grid-template-columns: minmax(220px, 248px) minmax(0, 1fr) minmax(280px, 320px); }
+      @media (min-width: 901px) {
+        .scout-left, .scout-right {
+          top: 3rem; max-height: calc(100dvh - 3.5rem);
+          overscroll-behavior: contain; scrollbar-gutter: stable;
+        }
+      }
+      .scout-player { color: var(--text); }
+      .scout-player.turn { background: var(--surface2); box-shadow: inset 0 0 0 3px var(--highlight); }
+      .scout-player .p-name {
+        color: var(--text); text-shadow: none; overflow-wrap: anywhere;
+      }
+      .scout-player.me .p-name { color: var(--text); box-shadow: inset 0 -.5em 0 var(--highlight); }
+      .scout-player .p-name .tag { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .scout-player .p-sub { color: var(--dim); text-shadow: none; overflow-wrap: anywhere; }
+      .scout-player .p-ctl .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+      .scout-avatar { border-color: var(--text); }
+      .card-backs i { border-color: var(--text); }
+      .scout-pill {
+        background: #111111; color: #ffffff; border: 1px solid var(--border);
+        white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3;
+      }
+      /* 右側行動區：淺色時白底黑字、深色時黑底白字（含小字） */
+      .scout-right .panel {
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); border-radius: 1rem; padding: 1rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      }
+      .scout-right h2.sec { color: var(--text); text-shadow: none; }
+      .scout-right .panel > p, .scout-right .panel > div, .scout-right label.lbl { color: var(--text); }
+      .scout-right .muted { color: var(--dim); }
+      .scout-right .btn {
+        background: var(--surface); color: var(--text); border: 2px solid var(--text);
+        box-shadow: none; overflow-wrap: anywhere;
+      }
+      .scout-right .btn.primary { background: var(--highlight); color: #111111; border-color: #8a6d00; }
+      .scout-right .btn.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+      .scout-right .btn.small { min-height: 2.75rem; }
+      .scout-right .field {
+        background: var(--bg); color: var(--text); border: 1px solid var(--border);
+        border-radius: .8rem; min-height: 3rem;
+      }
+      .scout-right .tag { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      .scout-right .load-row {
+        background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+        padding: .55rem .65rem;
+      }
+      .scout-right .load-row .muted { color: var(--dim); }
+      .scout-right .load-row .check-row { flex: 1 1 170px !important; }
+      .scout-right .load-row .stepper { margin-left: auto; }
+      .scout-right .stepper button { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .scout-right .ledger-line { border-bottom-color: var(--border); }
+      .scout-right .copy-btn { background: var(--surface2); color: var(--text); border-color: var(--border); }
+      /* 底部股票區 */
+      .scout-bottom {
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      }
+      .scout-bottom .hand-head .tag { background: var(--highlight); color: #111111; border-color: transparent; }
+      .scout-bottom .hand-sub { color: var(--dim); }
+      .scout-bottom .hand-actions .btn {
+        background: var(--surface); color: var(--text); border: 2px solid var(--accent);
+      }
+      .hand-card { border: 3px solid var(--text); padding-bottom: 2.5rem; }
+      .hand-card .hc-price { padding-right: 3.4rem; }
+      .hand-card .hc-line { overflow-wrap: anywhere; }
+      /* 棋盤：海面保留，格子與說明文字依主題黑白對比、不互相遮擋 */
+      .board .tag { background: #ffffff; color: #111111; border-color: transparent; }
+      .zone { background: #ffffff; color: #111111; border-color: #c8c8c8; }
+      .zone.can { border-color: #b58900; box-shadow: 0 0 0 3px rgba(255,212,0,.65); }
+      .zone.can:hover { background: #fff8d6; }
+      .zone-desc { color: #444444; }
+      .zone-cta { color: #0b5f57; }
+      .pirate-slot { background: #ffffff; color: #111111; border-color: #c8c8c8; }
+      .empty-slot { background: #ffffff; color: #444444; border-color: #999999; }
+      .board .slot { background: #ffffff; color: #111111; border-color: #999999; }
+      .board button.slot.can { background: #fff8d6; color: #111111; border-color: #b58900; }
+      .price-step { opacity: .8; }
+      .price-step.current { opacity: 1; }
+      .bays, .scout-center .bays { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+      :root[data-theme="dark"] .board .tag { background: #000000; color: #ffffff; border: 1px solid #ffffff; }
+      :root[data-theme="dark"] .zone { background: #000000; color: #ffffff; border-color: #666666; }
+      :root[data-theme="dark"] .zone.can { border-color: #ffd400; }
+      :root[data-theme="dark"] .zone.can:hover { background: #2a2400; }
+      :root[data-theme="dark"] .zone-desc { color: #dddddd; }
+      :root[data-theme="dark"] .zone-cta { color: #7ee8d8; }
+      :root[data-theme="dark"] .pirate-slot { background: #000000; color: #ffffff; border-color: #666666; }
+      :root[data-theme="dark"] .empty-slot { background: #000000; color: #ffffff; border-color: #999999; }
+      :root[data-theme="dark"] .board .slot { background: #000000; color: #ffffff; border-color: #999999; }
+      :root[data-theme="dark"] .board button.slot.can { background: #2a2400; color: #ffffff; border-color: #ffd400; }
+      :root[data-theme="dark"] .bamboo {
+        background: repeating-linear-gradient(90deg, #241a08 0 18px, #171006 18px 20px);
+        border-color: #a9743f; color: #ffffff;
+      }
+      :root[data-theme="dark"] .bamboo h3 { color: #ffffff; }
+      :root[data-theme="dark"] .price-col .bank, :root[data-theme="dark"] .bamboo .bank { color: #e8d9b0; }
+      :root[data-theme="dark"] button.pw-btn { color: #ffffff; }
+      :root[data-theme="dark"] .tag.ready-on { background: #0d3320; color: #b9f4cf; border-color: #2c6b4c; }
+      :root[data-theme="dark"] .start-status.counting { background: #0d3320; color: #b9f4cf; border-color: #2c6b4c; }
+      :root[data-theme="dark"] .ready-big.on { background: #14532d; color: #ffffff; border-color: #2c6b4c; }
+      /* 私人筆記（畫面下方，自由打字） */
+      .note-panel { margin-top: .8rem; }
+      .note-panel h2.sec { margin-bottom: .45rem; }
+      .note-field {
+        width: 100%; min-height: 6.5rem; resize: vertical; line-height: 1.55;
+        border-radius: .8rem; padding: .7rem .8rem; font: inherit;
+      }
+      /* 中型寬度（平板橫式／小筆電）：三欄收窄但文字不擠成一字一行 */
+      @media (max-width: 1180px) and (min-width: 901px) {
+        .scout-grid { grid-template-columns: 208px minmax(0, 1fr) 268px; }
+        .scout-center .board { grid-template-columns: 150px minmax(0, 1fr); }
+      }
+      /* 手機／平板直式：上下堆疊，行動區在棋盤上方，按鈕好點 */
+      @media (max-width: 900px) {
+        .scout-wrap { padding: 3.35rem .5rem .9rem; }
+        .scout-top { padding-right: 0; }
+        .scout-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "left" "right" "center"; }
+        .scout-left { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+        .scout-right .panel { padding: .85rem; }
+        .hand-card { flex: 1 1 calc(50% - .4rem); max-width: none; }
+      }
+      @media (max-width: 560px) {
+        .wrap { padding: 3.35rem .55rem .8rem; }
+        .top-controls button { font-size: .76rem; padding: .22rem .45rem; }
+        .scout-top { gap: .45rem; }
+        .scout-round { min-width: 3.9rem; padding: .4rem .5rem; }
+        .scout-round .r-num { font-size: 1.35rem; }
+        .scout-titlebar { padding: .5rem .65rem; }
+        .scout-titlebar .phase { font-size: .98rem; }
+        .scout-titlebar .sub { font-size: .82rem; }
+        .bays, .scout-center .bays { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+        .hand-card { flex: 1 1 calc(50% - .35rem); min-height: 160px; padding: .6rem .65rem 2.5rem; }
+        .hand-card .hc-name { font-size: 1.25rem; }
+        .hand-card .hc-price { font-size: 1.8rem; padding-right: 3rem; }
+        .note-field { min-height: 7rem; }
+        .scout-right .btn { min-height: 3.2rem; font-size: 1rem; }
+      }
+      /* 手機橫式（矮螢幕）：三欄並排看全場，不用上下捲找行動按鈕 */
+      @media (orientation: landscape) and (max-height: 560px) and (min-width: 700px) and (max-width: 1199px) {
+        .scout-wrap { padding: 3.35rem .55rem .8rem; }
+        .scout-top { margin-bottom: .45rem; }
+        .scout-grid {
+          grid-template-columns: 188px minmax(0, 1fr) 248px;
+          grid-template-areas: "left center right";
+        }
+        .scout-left { grid-template-columns: minmax(0, 1fr); }
+        .scout-left, .scout-right { position: static; max-height: none; overflow: visible; }
+        .scout-center .board {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "top" "lanes" "port" "yard" "price" "insurance";
+        }
+        .scout-bubble { padding: .4rem 1rem; }
+        .hand-card { flex: 1 1 170px; min-height: 150px; }
+        .scout-player .p-name, .scout-player .p-sub, .scout-player .p-ctl { margin-left: .2rem; }
+      }
     </style>
   </head>
   <body>
@@ -571,10 +815,10 @@
       /*ENGINE-START*/
       // ---------------- constants ----------------
       var WARES = [
-        { id: "nutmeg", name: "豆蔻", color: "#8a5a33", payout: 24, crewCosts: [2, 3, 4] },
-        { id: "silk", name: "絲綢", color: "#2563eb", payout: 30, crewCosts: [3, 4, 5] },
-        { id: "ginseng", name: "人參", color: "#a16207", payout: 18, crewCosts: [1, 2, 3] },
-        { id: "jade", name: "玉石", color: "#1e8e5a", payout: 36, crewCosts: [3, 4, 5, 5] },
+        { id: "nutmeg", name: "豆蔻", color: "#7c4a21", payout: 24, crewCosts: [2, 3, 4] },
+        { id: "silk", name: "絲綢", color: "#1d4ed8", payout: 30, crewCosts: [3, 4, 5] },
+        { id: "ginseng", name: "人參", color: "#8a5200", payout: 18, crewCosts: [1, 2, 3] },
+        { id: "jade", name: "玉石", color: "#147a4a", payout: 36, crewCosts: [3, 4, 5, 5] },
       ];
       var WARE = {};
       WARES.forEach(function (w) { WARE[w.id] = w; });
@@ -2352,7 +2596,7 @@
         name: "", count: 4, joinCode: "", busy: "", homeError: "",
         kickVariant: true, botDifficulty: "medium", botSpeed: "medium", bidAmount: "", chatText: "", rulesOpen: false,
         loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
-        cardInfo: null, seenGameNo: 0,
+        cardInfo: null, seenGameNo: 0, privateNote: "",
       };
       var noticeTimer = null;
       function setNotice(text) {
@@ -2362,7 +2606,29 @@
         if (text) noticeTimer = setTimeout(function () { el.innerHTML = ""; }, 5000);
       }
       var PUBLIC_GAME_URL = "https://wouldwolf0729.github.io/manila/";
-      function inviteLink(code) { return PUBLIC_GAME_URL + "?room=" + encodeURIComponent(code || ""); }
+      function inviteLink(code) {
+        return PUBLIC_GAME_URL + "?room=" + encodeURIComponent(code || "") +
+          "&theme=" + currentTheme();
+      }
+      function currentTheme() {
+        return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      }
+      function themeButtonHtml() {
+        var dark = currentTheme() === "dark";
+        return '<button type="button" class="theme-btn" data-act="themeToggle" aria-pressed="' +
+          (dark ? "true" : "false") + '" aria-label="切換' + (dark ? "淺色" : "深色") +
+          '主題" title="切換' + (dark ? "淺色（白底黑字）" : "深色（黑底白字）") + '主題">' +
+          (dark ? "☀ 淺色" : "☾ 深色") + "</button>";
+      }
+      function toggleTheme() {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem("bg-theme", next);
+          localStorage.setItem("board-games-theme", next);
+        } catch (e) {}
+        render();
+      }
       function copyText(text, okMsg) {
         function done() { setNotice(okMsg); }
         function fallback() {
@@ -3032,8 +3298,19 @@
         return ' <button type="button" class="copy-btn" data-act="copyCode">複製房間碼</button>' +
           ' <button type="button" class="copy-btn" data-act="copyLink">複製邀請連結</button>';
       }
+      function noteHtml() {
+        return '<section class="panel note-panel"><h2 class="sec serif">我的筆記</h2>' +
+          '<label class="lbl" for="privateNote" style="margin-top:0">空白筆記（只有自己看得到，下一局自動清除）</label>' +
+          '<textarea id="privateNote" class="field note-field" rows="4" maxlength="2000" ' +
+          'placeholder="在這裡打自己的筆記，例如：誰押了哪艘船、誰的股票可能很多…">' +
+          esc(ui.privateNote) + "</textarea></section>";
+      }
+      function bindNote() {
+        var note = document.getElementById("privateNote");
+        if (note) note.addEventListener("input", function () { ui.privateNote = note.value; });
+      }
       function renderHome() {
-        var h = '<div class="wrap">' +
+        var h = '<div class="top-controls">' + themeButtonHtml() + '</div><div class="wrap">' +
           '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
           "<p style=\"margin:0\">1821 年的走私港灣：競標船長、裝船出航、派遣工人押注航程，" +
           "小心停在 13 的海盜。3～5 人多人連線，朋友不用帳號，輸入房間碼就能加入。</p></div>" +
@@ -3062,7 +3339,7 @@
           '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間（進準備室）</button></div>' +
           '<p class="muted small-text">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；' +
           '全員準備後自動倒數開始。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
-          "</div>" + rulesHtml() + "</div>";
+          "</div>" + noteHtml() + rulesHtml() + "</div>";
         document.getElementById("app").innerHTML = h;
         bindHomeInputs();
       }
@@ -3081,6 +3358,7 @@
         if (kv) kv.addEventListener("change", function () { ui.kickVariant = kv.checked; });
         var rb = document.getElementById("rulesBox");
         if (rb) rb.addEventListener("toggle", function () { ui.rulesOpen = rb.open; });
+        bindNote();
       }
       function connLabel(s) {
         if (s.isBot) return ["bot", "機器人"];
@@ -3595,7 +3873,7 @@
         return h;
       }
       function topControlsHtml(view) {
-        var h = '<div class="top-controls">';
+        var h = '<div class="top-controls">' + themeButtonHtml();
         if (client.mode === "host" && view.phase !== "lobby" && view.phase !== "finished") {
           h += ui.confirmAbort
             ? '<button class="danger" data-act="abort">確認中止</button><button data-act="cancelAbort">取消</button>'
@@ -3741,6 +4019,7 @@
         if (client.connStatus) connWarn = '<p class="panel" style="color:var(--danger)">' + esc(client.connStatus) + "</p>";
         else if (client.connStale) connWarn = '<p class="panel" style="color:var(--brass)">正在與房主同步狀態…</p>';
         if (view.gameNo !== ui.seenGameNo) {
+          if (ui.seenGameNo) ui.privateNote = ""; // 下一局清除上一場筆記
           ui.seenGameNo = view.gameNo;
           ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
         }
@@ -3763,7 +4042,7 @@
             '<div class="action-sticky lobby">' + actionHtml(view) + "</div>" +
             '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
             '<div class="ga-side">' + playersHtml(view) + logHtml(view) + "</div>" +
-            '<div class="ga-rules">' + rulesHtml() + "</div></div></div>" + cardInfoHtml(view);
+            '<div class="ga-rules">' + rulesHtml() + "</div></div>" + noteHtml() + "</div>" + cardInfoHtml(view);
         } else {
           var lastLog = view.log.length ? view.log[view.log.length - 1].t : "";
           var bubble = turnText || lastLog;
@@ -3789,6 +4068,7 @@
             "</div>" +
             scoutHandHtml(view) +
             '<div class="scout-below">' + logHtml(view) + rulesHtml() + "</div>" +
+            noteHtml() +
             "</div>" + cardInfoHtml(view);
         }
         document.getElementById("app").innerHTML = h;
@@ -3815,6 +4095,7 @@
         });
         var rb = document.getElementById("rulesBox");
         if (rb) rb.addEventListener("toggle", function () { ui.rulesOpen = rb.open; });
+        bindNote();
       }
       function sendChat() {
         var text = ui.chatText.trim();
@@ -3822,9 +4103,38 @@
         ui.chatText = "";
         act("chat", { text: text });
       }
+      var lastScreenKey = "";
       function render() {
+        var screenKey = client.mode === "home" ? "home"
+          : client.view && client.view.phase === "lobby" ? "lobby" : "game";
+        var screenChanged = Boolean(lastScreenKey) && screenKey !== lastScreenKey;
+        lastScreenKey = screenKey;
+        var active = document.activeElement;
+        var focusId = active && active.id ? active.id : "";
+        var selStart = null, selEnd = null;
+        if (focusId && typeof active.selectionStart === "number") {
+          selStart = active.selectionStart; selEnd = active.selectionEnd;
+        }
+        var leftCol = document.querySelector(".scout-left");
+        var rightCol = document.querySelector(".scout-right");
+        var leftScroll = leftCol ? leftCol.scrollTop : 0;
+        var rightScroll = rightCol ? rightCol.scrollTop : 0;
         if (client.mode === "home") renderHome();
         else renderGame();
+        if (screenChanged) window.scrollTo(0, 0);
+        var nl = document.querySelector(".scout-left");
+        var nr = document.querySelector(".scout-right");
+        if (nl && leftScroll) nl.scrollTop = leftScroll;
+        if (nr && rightScroll) nr.scrollTop = rightScroll;
+        if (focusId) {
+          var el = document.getElementById(focusId);
+          if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) {
+            el.focus({ preventScroll: true });
+            if (selStart != null) {
+              try { el.setSelectionRange(selStart, selEnd); } catch (e) {}
+            }
+          }
+        }
       }
       document.getElementById("app").addEventListener("click", function (e) {
         var btn = e.target.closest("[data-act]");
@@ -3832,6 +4142,7 @@
         var a = btn.getAttribute("data-act");
         var view = client.view;
         switch (a) {
+          case "themeToggle": toggleTheme(); break;
           case "homeCount": ui.count = Number(btn.getAttribute("data-n")); render(); break;
           case "homeDifficulty": ui.botDifficulty = btn.getAttribute("data-level"); render(); break;
           case "homeSpeed": ui.botSpeed = btn.getAttribute("data-speed"); render(); break;
