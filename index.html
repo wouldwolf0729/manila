@@ -885,6 +885,38 @@
         .hand-card { flex: 1 1 170px; min-height: 150px; }
         .scout-player .p-name, .scout-player .p-sub, .scout-player .p-ctl { margin-left: .2rem; }
       }
+      /* 右上固定按鈕列不遮文字：捲動定位預留按鈕列高度，
+         玩家卡／變體說明／航海日誌等區塊捲到頂端時不會被蓋住第一行。 */
+      html { scroll-padding-top: 4rem; }
+      .panel, .scout-player, .scout-top, .status-banner, .home-hero,
+      .note-panel, .chat-room, .log-box, .last-action {
+        scroll-margin-top: 4rem;
+      }
+      .home-error {
+        margin: .7rem 0 0; padding: .6rem .75rem; border-radius: .7rem;
+        border: 1px solid var(--danger); color: var(--danger);
+        background: var(--surface); font-weight: 700; line-height: 1.5;
+        scroll-margin-top: 4rem;
+      }
+      .home-busy { margin: .7rem 0 0; font-weight: 700; }
+      @media (max-width: 640px) {
+        /* 手機上按鈕列固定一列不換行（確認中止／確認離開時也不變高），
+           頁面頂部留白與捲動預留都大於按鈕列實際高度。 */
+        .top-controls {
+          top: .3rem; right: .3rem; flex-wrap: nowrap; gap: .2rem;
+          max-width: calc(100vw - .6rem); padding: .2rem;
+        }
+        .top-controls button {
+          min-height: 1.9rem; padding: .18rem .38rem; font-size: .72rem;
+          white-space: nowrap;
+        }
+        .wrap, .scout-wrap { padding-top: 3.7rem; }
+        html { scroll-padding-top: 3.9rem; }
+        .panel, .scout-player, .scout-top, .status-banner, .home-hero,
+        .note-panel, .chat-room, .log-box, .last-action, .home-error {
+          scroll-margin-top: 3.9rem;
+        }
+      }
     </style>
   </head>
   <body>
@@ -2714,12 +2746,23 @@
         snapshot: null, takingOver: false,
       };
       var ui = {
-        name: "", count: 4, joinCode: "", busy: "", homeError: "",
+        name: "", count: 4, joinCode: "", busy: "", busyArea: "", homeError: "", joinError: "",
+        scrollToError: "",
         kickVariant: true, botDifficulty: "medium", botSpeed: "medium", bidAmount: "", chatText: "", rulesOpen: false,
         loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
-        cardInfo: null, seenGameNo: 0, privateNote: "",
+        cardInfo: null, seenGameNo: 0, seenPhase: "", privateNote: "",
       };
       var noticeTimer = null;
+      // 錯誤提示放在出錯的那個區塊裡（建立區／加入區），並捲到看得到的位置，
+      // 不再只出現在頁面上方、加入區看不到。
+      function setHomeError(text) {
+        ui.homeError = text;
+        if (text) ui.scrollToError = "createError";
+      }
+      function setJoinError(text) {
+        ui.joinError = text;
+        if (text) ui.scrollToError = "joinError";
+      }
       function setNotice(text) {
         var el = document.getElementById("overlay");
         el.innerHTML = text ? '<div class="notice">' + esc(text) + "</div>" : "";
@@ -2937,10 +2980,14 @@
         }
       }, 3000);
       // room lifecycle
-      function cleanName() {
+      function cleanName(area) {
         var name = ui.name.trim().slice(0, 12);
-        if (!name) { ui.homeError = "請先輸入你的名字"; render(); return null; }
-        ui.homeError = "";
+        if (!name) {
+          if (area === "join") setJoinError("請先輸入你的名字");
+          else setHomeError("請先輸入你的名字");
+          render(); return null;
+        }
+        ui.homeError = ""; ui.joinError = "";
         return name;
       }
       function enterHostRoom(code, targetCount, solo) {
@@ -2970,11 +3017,11 @@
         if (!cleanName()) return;
         attempt = attempt || 0;
         if (typeof Peer === "undefined") {
-          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理；也可以先用「快速單人測試」。";
+          setHomeError("連線元件載入失敗，請檢查網路後重新整理；也可以先用「快速單人測試」。");
           render(); return;
         }
         var code = makeCode();
-        ui.busy = "正在建立公開房間…"; render();
+        ui.busy = "正在建立公開房間…"; ui.busyArea = "create"; render();
         var peer = new Peer(PEER_PREFIX + code.toLowerCase());
         client.peer = peer;
         var settled = false;
@@ -2983,7 +3030,7 @@
           settled = true;
           try { peer.destroy(); } catch (e) {}
           ui.busy = "";
-          ui.homeError = "建立房間逾時，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+          setHomeError("建立房間逾時，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。");
           render();
         }, 15000);
         peer.on("open", function () {
@@ -3013,7 +3060,7 @@
           if (!settled) {
             settled = true; clearTimeout(timer);
             ui.busy = "";
-            ui.homeError = "建立房間失敗，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+            setHomeError("建立房間失敗，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。");
             render();
           }
         });
@@ -3114,13 +3161,13 @@
         conn.on("error", function () {});
       }
       function joinRoom(code, isReconnect) {
-        if (!isReconnect && !cleanName()) return;
+        if (!isReconnect && !cleanName("join")) return;
         code = String(code || "").trim().toUpperCase();
-        if (code.length < 4) { ui.homeError = "請輸入房間碼"; render(); return; }
+        if (code.length < 4) { setJoinError("請輸入房間碼"); render(); return; }
         if (typeof Peer === "undefined") {
-          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理。"; render(); return;
+          setJoinError("連線元件載入失敗，請檢查網路後重新整理。"); render(); return;
         }
-        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.homeError = ""; render(); }
+        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.busyArea = "join"; ui.joinError = ""; render(); }
         var peer = new Peer();
         client.peer = peer;
         var settled = false;
@@ -3130,7 +3177,7 @@
           try { peer.destroy(); } catch (e) {}
           if (isReconnect) { scheduleReconnect(); return; }
           ui.busy = "";
-          ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+          setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
           render();
         }, 15000);
         peer.on("open", function () {
@@ -3161,7 +3208,7 @@
             } else if (data.kind === "error") {
               if (!settled) {
                 settled = true; clearTimeout(timer);
-                ui.busy = ""; ui.homeError = data.message || "加入失敗";
+                ui.busy = ""; setJoinError(data.message || "加入失敗");
                 try { peer.destroy(); } catch (e) {}
                 render();
               } else setNotice(data.message || "發生錯誤");
@@ -3185,7 +3232,7 @@
               settled = true; clearTimeout(timer);
               if (isReconnect) { scheduleReconnect(); return; }
               ui.busy = "";
-              ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+              setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
               render();
               return;
             }
@@ -3202,7 +3249,7 @@
             try { peer.destroy(); } catch (e) {}
             if (isReconnect) { scheduleReconnect(); return; }
             ui.busy = "";
-            ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+            setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
             render();
           }
         });
@@ -3435,8 +3482,6 @@
           '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
           "<p style=\"margin:0\">1821 年的走私港灣：競標船長、裝船出航、派遣工人押注航程，" +
           "小心停在 13 的海盜。3～5 人多人連線，朋友不用帳號，輸入房間碼就能加入。</p></div>" +
-          (ui.homeError ? '<p class="panel mt" style="color:var(--danger)">' + esc(ui.homeError) + "</p>" : "") +
-          (ui.busy ? '<p class="panel mt">' + esc(ui.busy) + "</p>" : "") +
           '<div class="home-grid">' +
           '<section class="panel"><h2 class="sec serif">開房間／單人測試</h2>' +
           '<label class="lbl" for="nameInput">你的名字</label>' +
@@ -3449,6 +3494,8 @@
           "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
           '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間（進準備室）</button>' +
           '<button class="btn" data-act="quickSolo">快速單人測試（直接開始）</button></div>' +
+          (ui.homeError ? '<p class="home-error" id="createError" role="alert">' + esc(ui.homeError) + "</p>" : "") +
+          (ui.busy && ui.busyArea === "create" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" : "") +
           '<p class="muted small-text">公開房間建立後先進準備室：你設定人數、機器人補位、機器人難度與變體規則，' +
           '大家都按「準備」後自動倒數 3 秒開始，不能跳過。快速單人測試是唯一可直接開始的入口（機器人補位，不需準備），難度用上面選的這一檔。' +
           '房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
@@ -3457,12 +3504,19 @@
           '<input id="joinNameInput" class="field" maxlength="12" placeholder="例如：阿珍" value="' + esc(ui.name) + '">' +
           '<label class="lbl" for="joinCodeInput">房間碼</label>' +
           '<input id="joinCodeInput" class="field" maxlength="6" placeholder="6 碼英數字" style="text-transform:uppercase" value="' + esc(ui.joinCode) + '">' +
+          (ui.joinError ? '<p class="home-error" id="joinError" role="alert">' + esc(ui.joinError) + "</p>" : "") +
+          (ui.busy && ui.busyArea === "join" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" : "") +
           '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間（進準備室）</button></div>' +
           '<p class="muted small-text">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；' +
           '全員準備後自動倒數開始。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
           "</div>" + noteHtml() + rulesHtml() + "</div>";
         document.getElementById("app").innerHTML = h;
         bindHomeInputs();
+        if (ui.scrollToError) {
+          var errEl = document.getElementById(ui.scrollToError);
+          ui.scrollToError = "";
+          if (errEl) errEl.scrollIntoView({ block: "center" });
+        }
       }
       function bindHomeInputs() {
         ["nameInput", "joinNameInput"].forEach(function (id) {
@@ -4166,6 +4220,14 @@
           ui.seenGameNo = view.gameNo;
           ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
         }
+        // 中止（或結束後回到大廳）：gameNo 不變，也要真的清除上一場筆記與聊天草稿，
+        // 與房主端已清除的聊天訊息一起，不讓筆記留到準備室。
+        if (view.phase === "lobby" && ui.seenPhase && ui.seenPhase !== "lobby") {
+          ui.privateNote = ""; ui.chatText = "";
+          ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
+          ui.confirmAbort = false;
+        }
+        ui.seenPhase = view.phase;
         var anyBots = view.seats.some(function (s) { return s.isBot || s.botControlled; });
         var h;
         if (view.phase === "lobby") {
