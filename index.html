@@ -338,6 +338,46 @@
       .dot.bot { background: #8b93a1; }
       .log-box { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
       .log-box .chat { background: var(--surface2); border-radius: .6rem; padding: .35rem .6rem; }
+      /* 上一位玩家行動（畫面上方，持續顯示到下一個行動取代） */
+      .last-action {
+        display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: baseline;
+        background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+        border-radius: .8rem; padding: .55rem .8rem; margin-bottom: .7rem; line-height: 1.5;
+        box-shadow: 0 4px 14px rgba(0,0,0,.18);
+      }
+      .last-action .la-label {
+        flex: none; font-weight: 900; font-size: .82rem; letter-spacing: .06em;
+        background: var(--accent); color: var(--on-accent);
+        border-radius: 999px; padding: .12rem .6rem; white-space: nowrap;
+      }
+      .last-action .la-text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+      /* 玩家聊天室（畫面下方） */
+      .chat-list {
+        max-height: 260px; overflow-y: auto; display: flex; flex-direction: column;
+        gap: .45rem; padding: .2rem .1rem;
+      }
+      .chat-empty { color: var(--dim); font-size: .92rem; padding: .4rem 0; }
+      .chat-msg { align-self: flex-start; max-width: 88%; min-width: 0; }
+      .chat-msg.mine { align-self: flex-end; text-align: right; }
+      .chat-meta {
+        display: flex; gap: .45rem; align-items: baseline; flex-wrap: wrap;
+        font-size: .8rem; color: var(--dim); margin-bottom: .12rem;
+      }
+      .chat-msg.mine .chat-meta { justify-content: flex-end; }
+      .chat-name {
+        font-weight: 800; color: var(--text); white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis; max-width: 12rem;
+      }
+      .chat-bubble {
+        display: inline-block; text-align: left; line-height: 1.5;
+        background: var(--surface2); color: var(--text);
+        border: 1px solid var(--border); border-radius: .8rem;
+        padding: .4rem .7rem; overflow-wrap: anywhere; white-space: pre-wrap;
+      }
+      .chat-msg.mine .chat-bubble { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .chat-form { display: flex; gap: .5rem; margin-top: .6rem; align-items: stretch; }
+      .chat-form .field { flex: 1 1 auto; min-width: 0; width: auto; }
+      .chat-form .btn { flex: none; }
       .dice-row { display: flex; gap: .6rem; flex-wrap: wrap; margin: .5rem 0; }
       .die {
         width: 54px; height: 54px; border-radius: .7rem; color: #fff; display: grid;
@@ -953,7 +993,7 @@
       function newRoomState(code, targetCount) {
         return {
           code: code, targetCount: targetCount || 4, phase: "lobby", hostSeatId: null,
-          seats: [], log: [], messages: [], round: 0, gameNo: 0,
+          seats: [], log: [], messages: [], lastAction: null, round: 0, gameNo: 0,
           pirateKickVariant: true, botDifficulty: "medium", botSpeed: "medium", countdownEndsAt: null,
           prices: { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 },
           bankShares: { nutmeg: 5, silk: 5, ginseng: 5, jade: 5 },
@@ -1005,7 +1045,7 @@
           s.cash = 30; s.shares = emptyShares(); s.encumbered = emptyShares(); s.passedPlacement = false;
         });
         resetReady(state);
-        state.messages = [];
+        state.messages = []; state.lastAction = null;
         log(state, "已回到大廳，請重新設定並全員準備後再開始（上一場筆記與聊天已清除）。");
       }
       function workersTotal(state) { return state.seats.length === 3 ? 4 : 3; }
@@ -1054,7 +1094,7 @@
       function startGame(state) {
         if (state.seats.length < 3 || state.seats.length > 5) throw new Error("需要 3～5 位玩家才能開始");
         state.gameNo++;
-        state.log = []; state.messages = []; // new game: clear previous notes/chat/log
+        state.log = []; state.messages = []; state.lastAction = null; // new game: clear previous notes/chat/log
         state.round = 1;
         state.prices = { nutmeg: 0, silk: 0, ginseng: 0, jade: 0 };
         state.captainId = null; state.prevCaptainId = null; state.finalScores = null;
@@ -2308,10 +2348,50 @@
       function requireHost(state, seat) {
         if (seat.id !== state.hostSeatId) throw new Error("只有房主可以這樣做");
       }
+      // 上一位玩家行動：由該行動產生的公開紀錄推導，存進 host state 同步給所有人，
+      // 持續顯示到下一個玩家行動取代。秘密資訊（股票種類）一律遮掉，只留公開內容。
+      var LAST_ACTION_ACTIONS = {
+        bid: 1, passBid: 1, buyShare: 1, load: 1, place: 1, passPlace: 1,
+        roll: 1, pirateBoard: 1, pilot: 1, plunderChoice: 1, nextVoyage: 1,
+        loan: 1, redeem: 1,
+      };
+      function sanitizeLastActionText(text) {
+        var out = String(text || "");
+        WARES.forEach(function (w) {
+          out = out.split("1 張" + w.name + "股票").join("1 張股票");
+        });
+        return out;
+      }
       function applyAction(state, seat, action, args) {
+        var prevLast = state.log.length ? state.log[state.log.length - 1] : null;
+        var result = applyActionRaw(state, seat, action, args);
+        if (LAST_ACTION_ACTIONS[action]) {
+          var text = "";
+          if (action === "nextVoyage") {
+            text = seat.name + " 開始下一航程，競標船長。";
+          } else {
+            var idx = prevLast ? state.log.indexOf(prevLast) : -1;
+            var fresh = idx >= 0 ? state.log.slice(idx + 1) : state.log.slice(-6);
+            text = fresh.map(function (l) { return l.t; }).filter(function (t) {
+              // 只留這位玩家的行動與其直接結果，濾掉「換下一位…」之類的流程提示
+              return !/^換 .+決定/.test(t) && !/請船長 .+擲骰/.test(t) &&
+                !/^領航員階段：先由/.test(t) && !/^第 \d+ 航程：競標船長/.test(t);
+            }).join(" ");
+          }
+          if (text) {
+            state.lastAction = {
+              seatId: seat.id, name: seat.name,
+              text: sanitizeLastActionText(text).slice(0, 260), at: Date.now(),
+            };
+          }
+        }
+        return result;
+      }
+      function applyActionRaw(state, seat, action, args) {
         args = args || {};
         switch (action) {
           case "chat": {
+            if (seat.isBot) throw new Error("機器人不發言");
             var text = String(args.text || "").trim().slice(0, 200);
             if (!text) throw new Error("訊息是空的");
             state.messages.push({ seatId: seat.id, name: seat.name, text: text, at: Date.now() });
@@ -2596,6 +2676,7 @@
           plunderQueue: state.plunder ? state.plunder.queue.slice() : null,
           settle: state.settle, finalScores: state.finalScores,
           log: state.log.slice(-60), messages: state.messages.slice(-40),
+          lastAction: state.lastAction ? Object.assign({}, state.lastAction) : null,
           workersTotal: state.seats.length ? workersTotal(state) : 3,
           seats: state.seats.map(function (s) {
             return {
@@ -3942,20 +4023,42 @@
           "。貸款每張得 12 元、贖回每張付 15 元，貸款中的股票不計市值。</p>" +
           '<div class="row mt"><button class="btn primary" data-act="closeCardInfo">關閉</button></div></div></div>';
       }
+      function lastActionHtml(view, onlyIfAny) {
+        var la = view.lastAction;
+        if (!la && onlyIfAny) return "";
+        return '<div class="last-action" role="status"><span class="la-label">上一位玩家行動</span>' +
+          '<span class="la-text">' +
+          (la ? esc(la.text) : "尚無，等第一位玩家行動後會顯示在這裡。") +
+          "</span></div>";
+      }
       function logHtml(view) {
-        var items = [];
-        view.log.forEach(function (l) { items.push({ at: l.at, html: esc(l.t), chat: false }); });
-        view.messages.forEach(function (m) {
-          items.push({ at: m.at, html: "<b>" + esc(m.name) + "：</b>" + esc(m.text), chat: true });
-        });
-        items.sort(function (a, b) { return a.at - b.at; });
         return '<section class="panel"><h2 class="sec serif">航海日誌</h2>' +
-          '<div class="log-box" id="logBox">' + items.slice(-60).map(function (it) {
-            return '<div class="' + (it.chat ? "chat" : "") + '">' + it.html + "</div>";
-          }).join("") + "</div>" +
-          '<div class="row mt"><input id="chatInput" class="field" maxlength="200" placeholder="跟同桌說句話…" value="' +
-          esc(ui.chatText) + '" style="flex:1;min-width:140px">' +
-          '<button class="btn" data-act="chat">送出</button></div></section>';
+          '<div class="log-box" id="logBox">' + view.log.slice(-60).map(function (l) {
+            return "<div>" + esc(l.t) + "</div>";
+          }).join("") + "</div></section>";
+      }
+      function chatTime(at) {
+        try {
+          return new Date(at).toLocaleTimeString("zh-TW",
+            { hour: "2-digit", minute: "2-digit", hour12: false });
+        } catch (e) { return ""; }
+      }
+      // 玩家聊天室：真人打字經房主轉發同步給同房所有人（不跨房間），機器人不發言。
+      function chatHtml(view) {
+        var msgs = (view.messages || []).map(function (m) {
+          var mine = m.seatId === client.mySeatId;
+          return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+            '<div class="chat-meta"><span class="chat-name">' + esc(m.name) +
+            (mine ? "（你）" : "") + '</span><span>' + esc(chatTime(m.at)) + "</span></div>" +
+            '<div class="chat-bubble">' + esc(m.text) + "</div></div>";
+        }).join("");
+        return '<section class="panel chat-room"><h2 class="sec serif">玩家聊天室</h2>' +
+          '<div class="chat-list" id="chatList">' +
+          (msgs || '<div class="chat-empty">還沒有訊息，跟同桌打個招呼吧。</div>') +
+          "</div>" +
+          '<div class="chat-form"><input id="chatInput" class="field" maxlength="200" ' +
+          'placeholder="輸入訊息，按 Enter 送出" value="' + esc(ui.chatText) + '">' +
+          '<button class="btn primary" data-act="chat">送出</button></div></section>';
       }
       function phaseTitle(view) {
         switch (view.phase) {
@@ -4078,10 +4181,10 @@
               ? '<b><span data-countdown-num>' + Math.max(1, Math.ceil(view.countdownMs / 1000)) + "</span> 秒後自動開始</b>"
               : "") +
             "</div></div>" +
-            connWarn +
+            connWarn + lastActionHtml(view, true) +
             '<div class="action-sticky lobby">' + actionHtml(view) + "</div>" +
             '<div class="game-grid"><div class="ga-board">' + boardHtml(view) + "</div>" +
-            '<div class="ga-side">' + playersHtml(view) + logHtml(view) + "</div>" +
+            '<div class="ga-side">' + playersHtml(view) + logHtml(view) + chatHtml(view) + "</div>" +
             '<div class="ga-rules">' + rulesHtml() + "</div></div>" + noteHtml() + "</div>" + cardInfoHtml(view);
         } else {
           var lastLog = view.log.length ? view.log[view.log.length - 1].t : "";
@@ -4096,7 +4199,7 @@
             (anyBots ? "・機器人難度：" + botDifficultyLabel(view.botDifficulty) + "・速度：" + botSpeedLabel(view.botSpeed) : "") +
             "・海盜踢人變體" + (view.pirateKickVariant ? "開" : "關") + "</span>" +
             '<span class="tag">房間碼 ' + esc(view.code) + "</span>" + copyButtonsHtml(view.code) +
-            "</div></div>" +
+            "</div></div>" + lastActionHtml(view) +
             (bubble ? '<div class="scout-msgrow"><div class="scout-bubble">' + esc(bubble) + "</div></div>" : "") +
             connWarn +
             '<div class="scout-grid">' +
@@ -4107,19 +4210,24 @@
             '<aside class="scout-right">' + actionHtml(view) + "</aside>" +
             "</div>" +
             scoutHandHtml(view) +
-            '<div class="scout-below">' + logHtml(view) + rulesHtml() + "</div>" +
+            '<div class="scout-below">' + logHtml(view) + chatHtml(view) + rulesHtml() + "</div>" +
             noteHtml() +
             "</div>" + cardInfoHtml(view);
         }
         document.getElementById("app").innerHTML = h;
         var logBox = document.getElementById("logBox");
         if (logBox) logBox.scrollTop = logBox.scrollHeight;
+        var chatList = document.getElementById("chatList");
+        if (chatList) chatList.scrollTop = chatList.scrollHeight;
         var chat = document.getElementById("chatInput");
         if (chat) {
           chat.addEventListener("input", function () { ui.chatText = chat.value; });
           chat.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") { sendChat(); }
+            e.stopPropagation(); // 輸入聊天不觸發任何快捷鍵
+            if (e.key === "Enter") { e.preventDefault(); sendChat(); }
           });
+          chat.addEventListener("keyup", function (e) { e.stopPropagation(); });
+          chat.addEventListener("keypress", function (e) { e.stopPropagation(); });
         }
         var bid = document.getElementById("bidInput");
         if (bid) bid.addEventListener("input", function () { ui.bidAmount = bid.value; });
