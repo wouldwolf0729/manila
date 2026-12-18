@@ -1084,6 +1084,170 @@
         .scout-below { grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .55rem; }
         .note-panel { margin-top: .55rem; }
       }
+
+      /* ===== 手機／平板直式：BGA 式牌桌（取代上面的三欄縮小版）=====
+         頂部薄玩家列（全員一排小卡）→ 薄提示 → 中央船與港口棋盤最大寬
+         → 底部行動小藥丸＋自己的股票 → 日誌、聊天室、規則、筆記在下方。
+         沒有左欄、不橫溢、名字橫排；電腦版與手機橫式不變。 */
+      @media (max-width: 900px) and (orientation: portrait) {
+        .scout-wrap {
+          display: flex; flex-direction: column; gap: .4rem;
+          padding: 3.35rem .35rem .7rem;
+        }
+        .scout-grid { display: contents; }
+        .scout-top { order: 1; margin: 0; gap: .35rem; }
+        .scout-left { order: 2; }
+        .last-action { order: 3; margin: 0; }
+        .scout-msgrow { order: 4; margin: 0; }
+        .scout-wrap > .panel { order: 4; margin: 0; padding: .5rem .65rem; font-size: .78rem; }
+        .scout-center { order: 5; }
+        .scout-right { order: 6; }
+        .scout-bottom { order: 7; margin: 0; }
+        .scout-below { order: 8; margin: 0; }
+        .scout-wrap > .note-panel { order: 9; margin: 0; }
+        .scout-left, .scout-right {
+          position: static; max-height: none; overflow: visible;
+        }
+        /* 頂部狀態列壓薄 */
+        .scout-round { min-width: 2.7rem; padding: .25rem .35rem; border-radius: .6rem; }
+        .scout-round .r-label { font-size: .6rem; letter-spacing: .14em; }
+        .scout-round .r-num { font-size: 1.05rem; }
+        .scout-round .r-num small { font-size: .62rem; }
+        .scout-titlebar { padding: .35rem .5rem; border-radius: .6rem; gap: .15rem .45rem; }
+        .scout-titlebar .phase { font-size: .88rem; }
+        .scout-titlebar .sub { font-size: .62rem; line-height: 1.3; }
+        .scout-titlebar .tag { font-size: .58rem; padding: .04rem .38rem; }
+        .scout-titlebar .copy-btn { font-size: .58rem; min-height: 1.45rem; padding: .06rem .38rem; }
+        /* 頂薄玩家列：全員一排，頭像＋名字、現金藥丸、狀態各一行橫排 */
+        .scout-left { display: flex; gap: .3rem; }
+        .scout-player {
+          flex: 1 1 0; min-width: 0; padding: .32rem .26rem;
+          grid-template-columns: 20px minmax(0, 1fr);
+          column-gap: .28rem; row-gap: .26rem; border-radius: .6rem;
+        }
+        .scout-avatar { width: 19px; height: 19px; font-size: .68rem; border-width: 1.5px; }
+        .scout-player .p-name { font-size: .74rem; line-height: 1.2; }
+        .scout-player .p-name .tag { font-size: .52rem; padding: .02rem .26rem; }
+        .scout-pill { font-size: .64rem; padding: .14rem .1rem; border-radius: .55rem; }
+        .scout-pill .pill-ic { font-size: .52rem; }
+        .scout-player .p-sub { font-size: .57rem; line-height: 1.3; }
+        .scout-left .dot { width: .45rem; height: .45rem; }
+        .scout-player .p-ctl .btn { font-size: .62rem; min-height: 1.95rem; padding: .22rem .25rem; }
+        /* 薄提示：上一位行動＋輪到誰，各一條 */
+        .last-action { padding: .34rem .55rem; font-size: .7rem; gap: .22rem .45rem; border-radius: .6rem; }
+        .last-action .la-label { font-size: .6rem; padding: .06rem .42rem; }
+        .scout-bubble {
+          flex: 1; max-width: 100%; font-size: .76rem; font-weight: 800;
+          padding: .36rem .7rem; border-radius: .6rem;
+        }
+        /* 中央棋盤最大寬：航道整排，領航員並排、海盜整排，港口／修船區三格，
+           保險與價格表並排收尾 */
+        .scout-center { gap: .4rem; }
+        .scout-center .board-panel { padding: .35rem; border-radius: .7rem; }
+        .board-head h2.sec { font-size: .8rem; }
+        .board-legend { font-size: .58rem; gap: .12rem .38rem; }
+        .board-legend .token { width: .92rem; height: .92rem; font-size: .54rem; }
+        .dice-row { gap: .3rem; margin: .3rem 0 0; }
+        .die { width: 27px; height: 27px; padding: 4px; border-radius: .4rem; }
+        .die-wrap { font-size: .58rem; }
+        .scout-center .board {
+          grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr);
+          grid-template-areas: "lanes lanes" "top top" "port port" "yard yard" "insurance price";
+          gap: .38rem; padding: .35rem; border-width: 3px; border-radius: .7rem; margin-top: .35rem;
+        }
+        .board h3 { font-size: .68rem; margin: 0 0 .26rem; }
+        .board-lanes { padding: .36rem .4rem; border-radius: .6rem; }
+        .board .lane { margin-top: .44rem; }
+        .lane-head { gap: .2rem; margin-bottom: .22rem; }
+        .lane-head .tag { font-size: .57rem; padding: .03rem .34rem; }
+        .ware-chip { font-size: .66rem; padding: .09rem .4rem; }
+        button.ware-chip { min-height: 1.45rem; }
+        .board .track { height: 32px; border-radius: .45rem; }
+        .track .tick { font-size: .42rem; }
+        .ship-marker { top: 3px; font-size: .6rem; padding: .07rem .3rem; }
+        .crew-row { gap: .24rem; margin-top: .28rem; }
+        .board .slot { font-size: .61rem; min-height: 1.85rem; padding: .1rem .42rem; gap: .2rem; }
+        .board .token { width: 1.05rem; height: 1.05rem; font-size: .58rem; }
+        .board-top {
+          display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem;
+        }
+        .top-zone { flex: none; width: auto; }
+        .pirate-zone { flex: none; width: auto; grid-column: 1 / -1; }
+        .pirate-slots { flex-direction: row; flex-wrap: nowrap; gap: .32rem; }
+        .pirate-slot { flex: 1 1 0; min-width: 0; width: auto; padding: .34rem .4rem; }
+        .pirate-slot .zone-title { font-size: .68rem !important; }
+        .zone { padding: .36rem .42rem; border-radius: .55rem; }
+        .zone-title { font-size: .73rem; line-height: 1.28; }
+        .zone-desc { font-size: .59rem; line-height: 1.32; margin: .06rem 0 .24rem; }
+        .zone-cta { font-size: .63rem; margin-top: .26rem; }
+        .occupant { gap: .24rem; font-size: .63rem; }
+        .empty-slot { width: 1.18rem; height: 1.18rem; font-size: .5rem; }
+        .bays, .scout-center .bays { gap: .3rem; }
+        .bay, .scout-center .bay { padding: .32rem .3rem; }
+        .bay .zone-title { font-size: .67rem; }
+        .bay .zone-desc { font-size: .56rem; }
+        .bay .ship-docked { font-size: .56rem; }
+        .bamboo { padding: .34rem; border-radius: .55rem; }
+        .bamboo h3 { font-size: .68rem; }
+        .price-board { gap: .2rem; }
+        .price-col { gap: .18rem; }
+        .price-col .pw { font-size: .65rem; }
+        button.pw-btn { min-height: 1.25rem; }
+        .price-step { font-size: .65rem; padding: .09rem 0; border-radius: .32rem; }
+        .price-col .bank, .bamboo .bank { font-size: .52rem; }
+        .scout-center .panel { padding: .5rem .6rem; }
+        .scout-center .panel h2.sec { font-size: .84rem; }
+        .scout-center .panel p, .scout-center .ledger-line { font-size: .73rem; line-height: 1.45; }
+        /* 底部行動：小藥丸按鈕橫排換行，不再整欄大按鈕 */
+        .scout-right .panel { padding: .5rem .6rem; border-radius: .7rem; }
+        .scout-right h2.sec { font-size: .84rem; letter-spacing: .05em; margin-bottom: .28rem; }
+        .scout-right .panel p { font-size: .74rem; line-height: 1.45; margin: .28rem 0; }
+        .scout-right .small-text { font-size: .67rem; }
+        .scout-right .row { flex-direction: row; flex-wrap: wrap; gap: .38rem; align-items: stretch; }
+        .scout-right .btn {
+          width: auto; flex: 1 1 42%; min-height: 2.55rem; font-size: .8rem; line-height: 1.32;
+          padding: .38rem .55rem; border-radius: 999px; border-width: 2px;
+        }
+        .scout-right .btn.small { min-height: 2.55rem; font-size: .78rem; }
+        .scout-right label.lbl { font-size: .72rem; margin: .45rem 0 .28rem; }
+        .scout-right .field {
+          width: auto; flex: 1 1 28%; min-width: 0; min-height: 2.55rem;
+          font-size: .9rem; padding: .4rem .6rem; border-radius: 999px;
+        }
+        .scout-right .tag { font-size: .63rem; padding: .05rem .4rem; }
+        .scout-right .load-row { padding: .38rem .45rem; margin-bottom: .36rem; border-radius: .6rem; }
+        .scout-right .load-row .check-row { flex: 1 1 auto !important; font-size: .72rem; gap: .35rem; }
+        .scout-right .load-row .row { width: auto; }
+        .scout-right .load-row .btn { flex: 0 1 auto; min-height: 2.3rem; font-size: .74rem; padding: .3rem .65rem; }
+        .scout-right .stepper { margin-left: auto; gap: .3rem; font-size: .76rem; }
+        .scout-right .stepper button { width: 2.2rem; height: 2.2rem; font-size: 1rem; }
+        .scout-right .ledger-line { font-size: .72rem; line-height: 1.45; }
+        /* 底部自己的股票：四張小牌整排 */
+        .scout-bottom { padding: .52rem .55rem .6rem; border-radius: .75rem; }
+        .scout-bottom .hand-head { font-size: .84rem; line-height: 1.4; }
+        .scout-bottom .hand-head .tag { font-size: .62rem; padding: .05rem .42rem; }
+        .scout-bottom .hand-sub { font-size: .64rem; line-height: 1.4; margin: .22rem 0 .45rem; }
+        .hand-cards { gap: .32rem; }
+        .hand-card {
+          min-height: 6.3rem; padding: .38rem .36rem 1.35rem;
+          border-width: 2px; border-radius: .65rem;
+        }
+        .hand-card .hc-price { font-size: .98rem; padding-right: 1.55rem; }
+        .hand-card .hc-price small { font-size: .6rem; }
+        .hand-card .hc-name { font-size: .9rem; letter-spacing: .08em; }
+        .hand-card .hc-line { font-size: .56rem; line-height: 1.38; }
+        .hand-card .hc-count { top: .3rem; right: .3rem; font-size: .64rem; padding: .04rem .36rem; }
+        .hand-card .hc-enc { bottom: .3rem; right: .3rem; font-size: .53rem; padding: .05rem .36rem; }
+        .scout-bottom .hand-actions { gap: .38rem; margin-top: .5rem; }
+        .scout-bottom .hand-actions .btn {
+          flex: 1 1 42%; font-size: .74rem; min-height: 2.45rem; padding: .38rem .6rem;
+        }
+        /* 日誌／聊天室／規則／筆記在牌桌下方整寬 */
+        .scout-below { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+        .scout-below .panel, .note-panel { padding: .65rem .7rem; }
+        .log-box { max-height: 220px; font-size: .84rem; }
+        .chat-list { max-height: 220px; }
+      }
     </style>
   </head>
   <body>
