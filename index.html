@@ -885,6 +885,205 @@
         .hand-card { flex: 1 1 170px; min-height: 150px; }
         .scout-player .p-name, .scout-player .p-sub, .scout-player .p-ctl { margin-left: .2rem; }
       }
+      /* 右上固定按鈕列不遮文字：捲動定位預留按鈕列高度，
+         玩家卡／變體說明／航海日誌等區塊捲到頂端時不會被蓋住第一行。 */
+      html { scroll-padding-top: 4rem; }
+      .panel, .scout-player, .scout-top, .status-banner, .home-hero,
+      .note-panel, .chat-room, .log-box, .last-action {
+        scroll-margin-top: 4rem;
+      }
+      .home-error {
+        margin: .7rem 0 0; padding: .6rem .75rem; border-radius: .7rem;
+        border: 1px solid var(--danger); color: var(--danger);
+        background: var(--surface); font-weight: 700; line-height: 1.5;
+        scroll-margin-top: 4rem;
+      }
+      .home-busy { margin: .7rem 0 0; font-weight: 700; }
+      @media (max-width: 640px) {
+        /* 手機上按鈕列固定一列不換行（確認中止／確認離開時也不變高），
+           頁面頂部留白與捲動預留都大於按鈕列實際高度。 */
+        .top-controls {
+          top: .3rem; right: .3rem; flex-wrap: nowrap; gap: .2rem;
+          max-width: calc(100vw - .6rem); padding: .2rem;
+        }
+        .top-controls button {
+          min-height: 1.9rem; padding: .18rem .38rem; font-size: .72rem;
+          white-space: nowrap;
+        }
+        .wrap, .scout-wrap { padding-top: 3.7rem; }
+        html { scroll-padding-top: 3.9rem; }
+        .panel, .scout-player, .scout-top, .status-banner, .home-hero,
+        .note-panel, .chat-room, .log-box, .last-action, .home-error {
+          scroll-margin-top: 3.9rem;
+        }
+      }
+
+      /* ===== 手機／平板直式：縮小版電腦牌桌（與電腦版同一種排法）=====
+         頂部精簡狀態列 → 左窄玩家列／中央船與港口棋盤／右行動欄三欄並排
+         → 底部自己的股票整排 → 日誌、聊天室、規則、筆記在下方。
+         全部等比例縮小，名字一律橫排換行，不橫溢、不遮擋。電腦版不變。 */
+      @media (max-width: 900px) and (orientation: portrait) {
+        .scout-wrap { padding: 3.35rem .4rem .8rem; }
+        /* 頂部精簡 */
+        .scout-top { gap: .4rem; margin-bottom: .45rem; }
+        .scout-round { min-width: 3rem; padding: .3rem .4rem; border-radius: .7rem; }
+        .scout-round .r-label { font-size: .66rem; letter-spacing: .18em; }
+        .scout-round .r-num { font-size: 1.15rem; }
+        .scout-round .r-num small { font-size: .68rem; }
+        .scout-titlebar { padding: .4rem .55rem; border-radius: .7rem; gap: .2rem .5rem; }
+        .scout-titlebar .phase { font-size: .92rem; }
+        .scout-titlebar .sub { font-size: .68rem; line-height: 1.35; }
+        .scout-titlebar .tag { font-size: .62rem; padding: .05rem .4rem; }
+        .scout-titlebar .copy-btn { font-size: .62rem; min-height: 1.5rem; padding: .08rem .4rem; }
+        .last-action { padding: .4rem .55rem; margin-bottom: .45rem; font-size: .76rem; gap: .25rem .45rem; }
+        .last-action .la-label { font-size: .66rem; padding: .08rem .45rem; }
+        .scout-msgrow { margin-bottom: .45rem; }
+        .scout-bubble { font-size: .8rem; padding: .38rem .8rem; border-radius: .9rem; max-width: 100%; }
+        /* 三欄牌桌：左玩家／中棋盤／右行動 */
+        .scout-grid {
+          grid-template-columns: minmax(0, .85fr) minmax(0, 1.6fr) minmax(0, 1.05fr);
+          grid-template-areas: "left center right";
+          gap: .38rem;
+        }
+        .scout-left { grid-template-columns: minmax(0, 1fr); gap: .38rem; align-content: start; }
+        /* 跟電腦版一樣：左右欄固定在畫面邊，捲中央棋盤時玩家與行動按鈕都還在 */
+        .scout-left, .scout-right {
+          position: sticky; top: 3.45rem;
+          max-height: calc(100dvh - 3.85rem); overflow-y: auto;
+          overscroll-behavior: contain; scrollbar-width: thin;
+        }
+        .scout-center { gap: .45rem; }
+        /* 左窄玩家列：精簡卡，名字橫排 */
+        .scout-player {
+          display: grid; min-width: 0; padding: .38rem .32rem;
+          grid-template-columns: 27px minmax(0, 1fr);
+          grid-template-areas: "avatar name" "pill pill" "sub sub" "ctl ctl";
+          column-gap: .32rem; row-gap: .3rem; align-items: center;
+          background: var(--surface); border: 1px solid var(--border); border-radius: .7rem;
+        }
+        .scout-player.turn { background: var(--surface2); }
+        .scout-player .p-main { display: contents; }
+        .scout-avatar { grid-area: avatar; width: 25px; height: 25px; font-size: .82rem; border-width: 2px; }
+        /* 現金藥丸占整行橫排，不被頭像擠成直排 */
+        .scout-pill {
+          grid-area: pill; min-width: 0; text-align: center; padding: .18rem .12rem;
+          font-size: .66rem; line-height: 1.35; border-radius: .7rem;
+          /* 現金三位數也完整顯示：擠不下就橫排換第二行，絕不截斷 */
+          white-space: normal; overflow-wrap: anywhere; writing-mode: horizontal-tb;
+        }
+        .scout-pill .pill-ic { font-size: .55rem; padding: 0 .18rem; margin-right: .12rem; }
+        .scout-pill .sep { margin: 0 .1rem; }
+        .scout-player .p-name {
+          grid-area: name; margin: 0; font-size: .8rem; line-height: 1.3; min-width: 0;
+          writing-mode: horizontal-tb; word-break: normal; overflow-wrap: anywhere;
+        }
+        .scout-player .p-name .tag { font-size: .58rem; padding: .02rem .32rem; }
+        /* 股票張數下方文字已有，手機精簡卡不再重複小圖示 */
+        .scout-player .card-backs { display: none; }
+        .scout-player .p-sub {
+          grid-area: sub; margin: 0; font-size: .66rem; line-height: 1.35; min-width: 0;
+          writing-mode: horizontal-tb; word-break: normal; overflow-wrap: anywhere;
+        }
+        .scout-player .p-ctl { grid-area: ctl; margin: 0; }
+        .scout-player .p-ctl .btn { width: 100%; font-size: .66rem; min-height: 2rem; padding: .25rem .3rem; }
+        /* 中央棋盤：航道在最上面，接著領航員／海盜、港口、修船區、保險、價格表 */
+        .scout-center .board-panel { padding: .38rem; border-radius: .8rem; }
+        .board-head { gap: .25rem .5rem; }
+        .board-head h2.sec { font-size: .82rem; letter-spacing: .04em; margin: 0; }
+        .board-legend { font-size: .62rem; gap: .15rem .4rem; }
+        .board-legend .lg { gap: .18rem; overflow-wrap: anywhere; }
+        .board-legend .token { width: 1rem; height: 1rem; font-size: .58rem; border-width: 1px; }
+        .dice-row { gap: .35rem; margin: .35rem 0 0; }
+        .die { width: 30px; height: 30px; padding: 4px; border-radius: .45rem; }
+        .die-wrap { font-size: .62rem; }
+        .scout-center .board {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "lanes" "top" "port" "yard" "insurance" "price";
+          gap: .42rem; padding: .38rem; border-width: 3px; border-radius: .75rem; margin-top: .4rem;
+        }
+        .board h3 { font-size: .7rem; letter-spacing: .02em; margin: 0 0 .3rem; line-height: 1.35; }
+        .board-lanes { padding: .4rem .42rem; border-radius: .65rem; }
+        .board .lane { margin-top: .5rem; }
+        .lane-head { gap: .22rem; margin-bottom: .25rem; }
+        .lane-head .tag { font-size: .6rem; padding: .04rem .35rem; }
+        .ware-chip { font-size: .68rem; padding: .1rem .42rem; border-radius: .4rem; }
+        button.ware-chip { min-height: 1.5rem; }
+        .board .track { height: 34px; border-radius: .5rem; }
+        .track .tick { font-size: .44rem; bottom: 1px; }
+        .ship-marker { top: 3px; font-size: .62rem; padding: .08rem .3rem; border-radius: .35rem; }
+        .crew-row { gap: .25rem; margin-top: .3rem; }
+        .board .slot { font-size: .62rem; min-height: 1.55rem; padding: .1rem .42rem; gap: .22rem; }
+        .board .token { width: 1.1rem; height: 1.1rem; font-size: .6rem; border-width: 1px; }
+        .board-top { flex-direction: column; gap: .42rem; }
+        .top-zone, .pirate-zone { flex: none; width: 100%; }
+        .zone { padding: .38rem .42rem; border-radius: .6rem; min-height: 0; }
+        .zone-title { font-size: .74rem; line-height: 1.3; overflow-wrap: anywhere; }
+        .zone-desc { font-size: .62rem; line-height: 1.35; margin: .08rem 0 .28rem; }
+        .zone-cta { font-size: .66rem; margin-top: .3rem; line-height: 1.35; }
+        .occupant { gap: .25rem; font-size: .68rem; overflow-wrap: anywhere; }
+        .empty-slot { width: 1.25rem; height: 1.25rem; font-size: .52rem; }
+        .pirate-slots { flex-direction: column; gap: .35rem; }
+        .pirate-slot { flex: none; width: 100%; padding: .36rem .42rem; border-radius: .55rem; min-height: 0; }
+        .pirate-slot .zone-title { font-size: .7rem !important; }
+        .bays, .scout-center .bays { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+        .bay, .scout-center .bay { min-height: 0; padding: .34rem .3rem; }
+        .bay .zone-title { font-size: .68rem; }
+        .bay .zone-desc { font-size: .58rem; }
+        .bay .ship-docked { font-size: .58rem; padding: .08rem .3rem; margin-bottom: .25rem; }
+        .bamboo { padding: .38rem; border-width: 2px; border-radius: .6rem; }
+        .bamboo h3 { font-size: .7rem; }
+        .price-board { gap: .22rem; }
+        .price-col { gap: .2rem; }
+        .price-col .pw { font-size: .68rem; }
+        button.pw-btn { min-height: 1.3rem; }
+        .price-step { font-size: .68rem; padding: .1rem 0; border-radius: .35rem; }
+        .price-col .bank, .bamboo .bank { font-size: .55rem; line-height: 1.3; }
+        .scout-center .panel { padding: .5rem .55rem; }
+        .scout-center .panel h2.sec { font-size: .85rem; letter-spacing: .04em; }
+        .scout-center .panel p, .scout-center .ledger-line { font-size: .72rem; line-height: 1.45; }
+        /* 右行動欄：大按鈕直排，跟電腦版一樣在右邊 */
+        .scout-right .panel { padding: .48rem .42rem; border-radius: .8rem; }
+        .scout-right h2.sec { font-size: .85rem; letter-spacing: .06em; margin-bottom: .35rem; }
+        .scout-right .panel p { font-size: .72rem; line-height: 1.5; margin: .35rem 0; overflow-wrap: anywhere; }
+        .scout-right .small-text { font-size: .66rem; }
+        .scout-right .btn {
+          min-height: 2.7rem; font-size: .8rem; line-height: 1.35;
+          padding: .42rem .35rem; border-radius: .95rem; border-width: 2px;
+        }
+        .scout-right .btn.small { min-height: 2.4rem; font-size: .74rem; }
+        .scout-right .row { gap: .42rem; }
+        .scout-right label.lbl { font-size: .72rem; margin: .5rem 0 .3rem; line-height: 1.4; }
+        .scout-right .field { width: 100%; min-height: 2.5rem; font-size: .85rem; padding: .4rem .5rem; }
+        .scout-right .tag { font-size: .62rem; padding: .05rem .4rem; }
+        .scout-right .load-row { padding: .38rem .42rem; margin-bottom: .38rem; border-radius: .65rem; }
+        .scout-right .load-row .check-row { flex: 1 1 100% !important; font-size: .7rem; gap: .35rem; }
+        .scout-right .load-row .check-row input { width: 1.05rem; height: 1.05rem; }
+        .scout-right .load-row .row { flex-direction: column; align-items: stretch; width: 100%; }
+        .scout-right .stepper { margin-left: 0; gap: .3rem; font-size: .74rem; }
+        .scout-right .stepper button { width: 1.9rem; height: 1.9rem; font-size: .95rem; }
+        .scout-right .ledger-line { font-size: .7rem; line-height: 1.45; gap: .4rem; }
+        /* 底部自己的股票：四張整排，跟電腦版底部手牌一樣 */
+        .scout-bottom { margin-top: .5rem; padding: .55rem .5rem .65rem; border-radius: .85rem; }
+        .scout-bottom .hand-head { font-size: .88rem; line-height: 1.45; }
+        .scout-bottom .hand-head .tag { font-size: .66rem; padding: .06rem .45rem; }
+        .scout-bottom .hand-sub { font-size: .68rem; line-height: 1.45; margin: .25rem 0 .5rem; }
+        .hand-cards { gap: .38rem; flex-wrap: nowrap; }
+        .hand-card {
+          flex: 1 1 0; max-width: none; min-width: 0; min-height: 7.4rem;
+          padding: .42rem .38rem 1.55rem; border-width: 2px; border-radius: .7rem;
+        }
+        .hand-card .hc-price { font-size: 1.12rem; padding-right: 1.7rem; }
+        .hand-card .hc-price small { font-size: .62rem; }
+        .hand-card .hc-name { font-size: .95rem; letter-spacing: .1em; }
+        .hand-card .hc-line { font-size: .6rem; line-height: 1.4; }
+        .hand-card .hc-count { top: .32rem; right: .32rem; font-size: .68rem; padding: .05rem .38rem; }
+        .hand-card .hc-enc { bottom: .32rem; right: .32rem; font-size: .56rem; padding: .06rem .38rem; }
+        .scout-bottom .hand-actions { gap: .4rem; margin-top: .55rem; }
+        .scout-bottom .hand-actions .btn { font-size: .74rem; min-height: 2.4rem; padding: .4rem .7rem; }
+        /* 日誌／聊天室／規則／筆記在牌桌下方整寬 */
+        .scout-below { grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .55rem; }
+        .note-panel { margin-top: .55rem; }
+      }
     </style>
   </head>
   <body>
@@ -923,22 +1122,18 @@
         { id: "expert", label: "專家", desc: "精算骰子機率、股票增值與貸款成本，並針對領先者佈局。" },
       ];
       var BOT_SPEEDS = [
-        { id: "xslow", label: "超慢", factor: 6 },
-        { id: "slow", label: "慢", factor: 4 },
-        { id: "medium", label: "中", factor: 2 },
-        { id: "fast", label: "快", factor: 1 },
+        { id: "xslow", label: "超慢", delay: 6000 },
+        { id: "slow", label: "慢", delay: 4000 },
+        { id: "medium", label: "中", delay: 2000 },
+        { id: "fast", label: "快", delay: 1000 },
       ];
-      function normalizeBotSpeed(id) {
-        if (id === "normal" || id === "mid" || id === 1 || id === "1") id = "medium";
-        return BOT_SPEEDS.some(function (d) { return d.id === id; }) ? id : "medium";
-      }
       function botSpeedLabel(id) {
-        var d = BOT_SPEEDS.filter(function (x) { return x.id === normalizeBotSpeed(id); })[0];
+        var d = BOT_SPEEDS.filter(function (x) { return x.id === id; })[0];
         return d ? d.label : "中";
       }
       function botDelayMs(state) {
-        var d = BOT_SPEEDS.filter(function (x) { return x.id === normalizeBotSpeed(state && state.botSpeed); })[0];
-        return Math.round(650 * (d ? d.factor : 2));
+        var d = BOT_SPEEDS.filter(function (x) { return x.id === (state && state.botSpeed); })[0];
+        return d ? d.delay : 2000;
       }
       function hasBots(state) {
         return state.seats.some(function (s) { return s.isBot || s.botControlled; });
@@ -2443,7 +2638,7 @@
           case "setBotSpeed": {
             requireHost(state, seat);
             if (state.phase !== "lobby") throw new Error("對局進行中不能改機器人速度");
-            var speed = String(args.speed || ""); if (speed === "normal" || speed === "mid" || speed === "1") speed = "medium";
+            var speed = String(args.speed || "");
             if (!BOT_SPEEDS.some(function (d) { return d.id === speed; })) {
               throw new Error("機器人速度不正確");
             }
@@ -2719,12 +2914,23 @@
         snapshot: null, takingOver: false,
       };
       var ui = {
-        name: "", count: 4, joinCode: "", busy: "", homeError: "",
+        name: "", count: 4, joinCode: "", busy: "", busyArea: "", homeError: "", joinError: "",
+        scrollToError: "",
         kickVariant: true, botDifficulty: "medium", botSpeed: "medium", bidAmount: "", chatText: "", rulesOpen: false,
         loadSel: {}, loadRoundKey: "", pilotMoves: [], confirmAbort: false, confirmLeave: false,
-        cardInfo: null, seenGameNo: 0, privateNote: "",
+        cardInfo: null, seenGameNo: 0, seenPhase: "", privateNote: "",
       };
       var noticeTimer = null;
+      // 錯誤提示放在出錯的那個區塊裡（建立區／加入區），並捲到看得到的位置，
+      // 不再只出現在頁面上方、加入區看不到。
+      function setHomeError(text) {
+        ui.homeError = text;
+        if (text) ui.scrollToError = "createError";
+      }
+      function setJoinError(text) {
+        ui.joinError = text;
+        if (text) ui.scrollToError = "joinError";
+      }
       function setNotice(text) {
         var el = document.getElementById("overlay");
         el.innerHTML = text ? '<div class="notice">' + esc(text) + "</div>" : "";
@@ -2942,10 +3148,14 @@
         }
       }, 3000);
       // room lifecycle
-      function cleanName() {
+      function cleanName(area) {
         var name = ui.name.trim().slice(0, 12);
-        if (!name) { ui.homeError = "請先輸入你的名字"; render(); return null; }
-        ui.homeError = "";
+        if (!name) {
+          if (area === "join") setJoinError("請先輸入你的名字");
+          else setHomeError("請先輸入你的名字");
+          render(); return null;
+        }
+        ui.homeError = ""; ui.joinError = "";
         return name;
       }
       function enterHostRoom(code, targetCount, solo) {
@@ -2975,11 +3185,11 @@
         if (!cleanName()) return;
         attempt = attempt || 0;
         if (typeof Peer === "undefined") {
-          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理；也可以先用「快速單人測試」。";
+          setHomeError("連線元件載入失敗，請檢查網路後重新整理；也可以先用「快速單人測試」。");
           render(); return;
         }
         var code = makeCode();
-        ui.busy = "正在建立公開房間…"; render();
+        ui.busy = "正在建立公開房間…"; ui.busyArea = "create"; render();
         var peer = new Peer(PEER_PREFIX + code.toLowerCase());
         client.peer = peer;
         var settled = false;
@@ -2988,7 +3198,7 @@
           settled = true;
           try { peer.destroy(); } catch (e) {}
           ui.busy = "";
-          ui.homeError = "建立房間逾時，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+          setHomeError("建立房間逾時，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。");
           render();
         }, 15000);
         peer.on("open", function () {
@@ -3018,7 +3228,7 @@
           if (!settled) {
             settled = true; clearTimeout(timer);
             ui.busy = "";
-            ui.homeError = "建立房間失敗，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。";
+            setHomeError("建立房間失敗，連線服務可能暫時無法使用，請稍後再試，或先用快速單人測試。");
             render();
           }
         });
@@ -3119,13 +3329,13 @@
         conn.on("error", function () {});
       }
       function joinRoom(code, isReconnect) {
-        if (!isReconnect && !cleanName()) return;
+        if (!isReconnect && !cleanName("join")) return;
         code = String(code || "").trim().toUpperCase();
-        if (code.length < 4) { ui.homeError = "請輸入房間碼"; render(); return; }
+        if (code.length < 4) { setJoinError("請輸入房間碼"); render(); return; }
         if (typeof Peer === "undefined") {
-          ui.homeError = "連線元件載入失敗，請檢查網路後重新整理。"; render(); return;
+          setJoinError("連線元件載入失敗，請檢查網路後重新整理。"); render(); return;
         }
-        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.homeError = ""; render(); }
+        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.busyArea = "join"; ui.joinError = ""; render(); }
         var peer = new Peer();
         client.peer = peer;
         var settled = false;
@@ -3135,7 +3345,7 @@
           try { peer.destroy(); } catch (e) {}
           if (isReconnect) { scheduleReconnect(); return; }
           ui.busy = "";
-          ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+          setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
           render();
         }, 15000);
         peer.on("open", function () {
@@ -3166,7 +3376,7 @@
             } else if (data.kind === "error") {
               if (!settled) {
                 settled = true; clearTimeout(timer);
-                ui.busy = ""; ui.homeError = data.message || "加入失敗";
+                ui.busy = ""; setJoinError(data.message || "加入失敗");
                 try { peer.destroy(); } catch (e) {}
                 render();
               } else setNotice(data.message || "發生錯誤");
@@ -3190,7 +3400,7 @@
               settled = true; clearTimeout(timer);
               if (isReconnect) { scheduleReconnect(); return; }
               ui.busy = "";
-              ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+              setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
               render();
               return;
             }
@@ -3207,7 +3417,7 @@
             try { peer.destroy(); } catch (e) {}
             if (isReconnect) { scheduleReconnect(); return; }
             ui.busy = "";
-            ui.homeError = "找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。";
+            setJoinError("找不到這個房間。請確認房間碼正確、房主已建立房間並保持頁面開啟，再試一次。");
             render();
           }
         });
@@ -3440,8 +3650,6 @@
           '<div class="home-hero"><h1 class="serif">馬尼拉</h1>' +
           "<p style=\"margin:0\">1821 年的走私港灣：競標船長、裝船出航、派遣工人押注航程，" +
           "小心停在 13 的海盜。3～5 人多人連線，朋友不用帳號，輸入房間碼就能加入。</p></div>" +
-          (ui.homeError ? '<p class="panel mt" style="color:var(--danger)">' + esc(ui.homeError) + "</p>" : "") +
-          (ui.busy ? '<p class="panel mt">' + esc(ui.busy) + "</p>" : "") +
           '<div class="home-grid">' +
           '<section class="panel"><h2 class="sec serif">開房間／單人測試</h2>' +
           '<label class="lbl" for="nameInput">你的名字</label>' +
@@ -3454,6 +3662,8 @@
           "<span><b>海盜踢人變體</b>（預設開啟）<br><span class=\"muted small-text\">船滿時海盜可踢一人下水上船；關閉則依基本規則，沒空位不能偷渡。</span></span></label>" +
           '<div class="row mt"><button class="btn primary" data-act="createRoom">建立公開房間（進準備室）</button>' +
           '<button class="btn" data-act="quickSolo">快速單人測試（直接開始）</button></div>' +
+          (ui.homeError ? '<p class="home-error" id="createError" role="alert">' + esc(ui.homeError) + "</p>" : "") +
+          (ui.busy && ui.busyArea === "create" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" : "") +
           '<p class="muted small-text">公開房間建立後先進準備室：你設定人數、機器人補位、機器人難度與變體規則，' +
           '大家都按「準備」後自動倒數 3 秒開始，不能跳過。快速單人測試是唯一可直接開始的入口（機器人補位，不需準備），難度用上面選的這一檔。' +
           '房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></section>' +
@@ -3462,12 +3672,19 @@
           '<input id="joinNameInput" class="field" maxlength="12" placeholder="例如：阿珍" value="' + esc(ui.name) + '">' +
           '<label class="lbl" for="joinCodeInput">房間碼</label>' +
           '<input id="joinCodeInput" class="field" maxlength="6" placeholder="6 碼英數字" style="text-transform:uppercase" value="' + esc(ui.joinCode) + '">' +
+          (ui.joinError ? '<p class="home-error" id="joinError" role="alert">' + esc(ui.joinError) + "</p>" : "") +
+          (ui.busy && ui.busyArea === "join" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" : "") +
           '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間（進準備室）</button></div>' +
           '<p class="muted small-text">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；' +
           '全員準備後自動倒數開始。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
           "</div>" + noteHtml() + rulesHtml() + "</div>";
         document.getElementById("app").innerHTML = h;
         bindHomeInputs();
+        if (ui.scrollToError) {
+          var errEl = document.getElementById(ui.scrollToError);
+          ui.scrollToError = "";
+          if (errEl) errEl.scrollIntoView({ block: "center" });
+        }
       }
       function bindHomeInputs() {
         ["nameInput", "joinNameInput"].forEach(function (id) {
@@ -4171,6 +4388,14 @@
           ui.seenGameNo = view.gameNo;
           ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
         }
+        // 中止（或結束後回到大廳）：gameNo 不變，也要真的清除上一場筆記與聊天草稿，
+        // 與房主端已清除的聊天訊息一起，不讓筆記留到準備室。
+        if (view.phase === "lobby" && ui.seenPhase && ui.seenPhase !== "lobby") {
+          ui.privateNote = ""; ui.chatText = "";
+          ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {}; ui.cardInfo = null;
+          ui.confirmAbort = false;
+        }
+        ui.seenPhase = view.phase;
         var anyBots = view.seats.some(function (s) { return s.isBot || s.botControlled; });
         var h;
         if (view.phase === "lobby") {
