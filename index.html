@@ -4813,5 +4813,60 @@ html[data-theme="dark"] .full-rules-bottom{background:var(--panel,var(--surface,
 <h3>貸款與盲人旅客</h3><p>隨時可用股票貸款，每張得 12 元；贖回每張付 15 元。付款現金不足時系統會自動貸款（先押黑市價最低的股票），也可自行在「我的資產」先貸款／贖回。現金加可貸款總額不足以派到最便宜地點時，可支付全部現金，以盲人旅客身分派到任何可放地點（保險公司除外）。</p>
 <h3>特殊變體與網頁版說明</h3><p>海盜踢人變體（房主可開關，預設開啟）：停在 13 的船都滿員時，海盜可踢一人下水自己上船；有空位時須先上空位；兩位海盜都上船時，後上者不能踢海盜船長；海盜頭先選。開局前先進準備室：房主設定人數、機器人補位與變體，真人按「準備」（可取消），座位達設定人數且全員準備後自動倒數 3 秒開始（有人取消或房主改設定就停止）；只有快速單人測試可直接開始。機器人難度簡單／中等／困難／專家（預設中等，全房共用）。</p>
 </div></details>
+<style>/* overlap-fix: 現金藥丸不截斷；電腦版價格右留空間給數量徽章 */.scout-pill{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}@media(min-width:901px){.hand-card .hc-price{padding-right:3.4rem}.hand-card .hc-line{padding-right:3.2rem}}</style>
+<!-- scroll-preserve-v1: 玩家列/手牌列等捲動位置在重繪後保留，不跳回原位 -->
+<script>
+(function(){
+  if(window.__scrollPreserveV1)return;window.__scrollPreserveV1=1;
+  var store={};
+  function keyOf(el){
+    var base=(el.id?('#'+el.id):'')+'|'+(typeof el.className==='string'?el.className:'');
+    if(!el.id&&!el.className)return null;
+    var all=document.querySelectorAll(el.tagName.toLowerCase()+(el.id?'#'+CSS.escape(el.id):''));
+    var idx=0;for(var i=0;i<all.length;i++){if(all[i]===el){idx=i;break;}}
+    // 同 class 多個元素時用出現順序區分
+    if(!el.id&&el.className){
+      var same=document.getElementsByClassName(el.className.split(' ')[0]);
+      var n=0;for(var j=0;j<same.length;j++){if(same[j]===el){n=j;break;}}
+      return base+'|'+n;
+    }
+    return base+'|'+idx;
+  }
+  function excluded(el){
+    var s=((el.id||'')+' '+(typeof el.className==='string'?el.className:'')).toLowerCase();
+    return /chat|log|message|note|textarea/.test(s)||el.tagName==='TEXTAREA'||el.tagName==='INPUT';
+  }
+  document.addEventListener('scroll',function(e){
+    var el=e.target;
+    if(!el||el===document||el===window||!el.tagName||excluded(el))return;
+    if(el.scrollLeft||el.scrollTop){
+      var k=keyOf(el);if(k)store[k]={l:el.scrollLeft,t:el.scrollTop};
+    }
+  },true);
+  function restore(){
+    if(!Object.keys(store).length)return;
+    var els=document.querySelectorAll('body *');
+    for(var i=0;i<els.length;i++){
+      var el=els[i];
+      if(excluded(el))continue;
+      if(el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight)continue;
+      var k=keyOf(el);if(!k||!store[k])continue;
+      if(Math.abs(el.scrollLeft-store[k].l)>1)el.scrollLeft=store[k].l;
+      if(Math.abs(el.scrollTop-store[k].t)>1)el.scrollTop=store[k].t;
+    }
+  }
+  var pending=false;
+  function schedule(){
+    if(pending)return;pending=true;
+    requestAnimationFrame(function(){pending=false;restore();});
+  }
+  function start(){
+    if(!document.body)return;
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);
+  else start();
+})();
+</script>
 </body>
 </html>
