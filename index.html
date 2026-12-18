@@ -4779,5 +4779,39 @@
       } catch (e) {}
       render();
     </script>
-  </body>
+  <style>
+.full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;margin:28px 0 0;padding:14px 18px 28px;border-top:2px solid var(--line,var(--border,#bbb));background:var(--panel,var(--surface,#ffffff));color:var(--ink,var(--text,#111111));font-size:15px;line-height:1.8;overflow-wrap:anywhere}
+html[data-theme="dark"] .full-rules-bottom{background:var(--panel,var(--surface,#111111));color:var(--ink,var(--text,#ffffff))}
+.full-rules-bottom>summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center;max-width:920px;margin:0 auto;color:inherit}
+.full-rules-bottom .frb-body{max-width:920px;margin:6px auto 0;color:inherit}
+.full-rules-bottom h3{margin:18px 0 6px;font-size:16px;color:inherit}
+.full-rules-bottom p,.full-rules-bottom li{color:inherit}
+.full-rules-bottom ul,.full-rules-bottom ol{margin:6px 0;padding-left:1.4em}
+.full-rules-bottom .frb-table{overflow-x:auto;max-width:100%}
+.full-rules-bottom table{border-collapse:collapse;width:100%;min-width:320px;text-align:center}
+.full-rules-bottom th,.full-rules-bottom td{border:1px solid var(--line,var(--border,#bbb));padding:5px 7px;color:inherit}
+@media(max-width:640px){.full-rules-bottom{padding:12px 14px 24px;font-size:14px}}
+</style>
+<details class="full-rules-bottom"><summary>完整規則（點開／收合）</summary><div class="frb-body">
+<h3>人數與目標</h3><p>3～5 人，約 60 分鐘。每人起始 30 元、秘密股票 2 張；3 人局每人 4 名工人，4～5 人局 3 名。現金公開；股票種類只有本人看得到（貸款張數公開）。任一貨物黑市價到 30 元時結束，總財富＝現金＋未貸款股票市值－每張貸款股票 15 元，最高者勝。</p>
+<h3>貨物與黑市價</h3><p>黑市價階梯：0／5／10／20／30 元。到港貨物漲價 1 格。</p>
+<div class="frb-table"><table><tr><th>貨物</th><th>船員格費用（依序）</th><th>入港總薪水（船員平分）</th></tr>
+<tr><td>人參</td><td>1、2、3 元</td><td>18 元</td></tr><tr><td>豆蔻</td><td>2、3、4 元</td><td>24 元</td></tr>
+<tr><td>絲綢</td><td>3、4、5 元</td><td>30 元</td></tr><tr><td>玉石</td><td>3、4、5、5 元</td><td>36 元</td></tr></table></div>
+<h3>每航程流程</h3><ol>
+<li><b>A 競標船長</b>：出價至少 1 元或 PASS，PASS 後退出本航程競標；上限為現金＋每張未貸款股票可貸 12 元。船長可買 1 張股票（依黑市價，低於 5 元以 5 元買），選 3 種貨物裝船，把 9 步分配給 3 艘船（每艘 0～5 步）。</li>
+<li><b>B 派人→擲骰交替 3 次</b>（3 人局第 1 次擲骰前多派一輪）：派人由船長起順時針，放置時立刻付費（保險公司例外），選擇不派人代表本航程不再派人。船超過 13 入港；第 2 次擲骰後停在 13，海盜可偷渡上船；第 3 次後停在 13，海盜搶劫（無海盜則入港），未到港進修船區。第 3 次派人後，領航員先小（±1）後大（±2，可拆給 2 艘各 1 步，可放棄）移動未入港的船；領航員讓船停在 13 不受海盜影響。</li>
+<li><b>C 結算</b>：結算各位置利潤、取回工人。</li>
+<li><b>D 漲價</b>：到港貨物黑市價漲 1 格；若到 30 元遊戲結束結算。</li></ol>
+<h3>放置地點</h3>
+<div class="frb-table"><table><tr><th>地點</th><th>費用</th><th>收益</th></tr>
+<tr><td>港口 A／B／C</td><td>4／3／2 元</td><td>該格有船時 6／8／15 元</td></tr>
+<tr><td>修船區 A／B／C</td><td>4／3／2 元</td><td>該格有船時 6／8／15 元（由保險公司支付）</td></tr>
+<tr><td>海盜（船頭／船尾）</td><td>各 5 元</td><td>搶劫時平分被搶船總薪水</td></tr>
+<tr><td>小領航員 ±1／大領航員 ±2</td><td>2／5 元</td><td>移動未入港的船</td></tr>
+<tr><td>保險公司</td><td>免費，立刻領 10 元</td><td>有船進修船區時支付修船費（無工人時付給銀行）</td></tr></table></div>
+<h3>貸款與盲人旅客</h3><p>隨時可用股票貸款，每張得 12 元；贖回每張付 15 元。付款現金不足時系統會自動貸款（先押黑市價最低的股票），也可自行在「我的資產」先貸款／贖回。現金加可貸款總額不足以派到最便宜地點時，可支付全部現金，以盲人旅客身分派到任何可放地點（保險公司除外）。</p>
+<h3>特殊變體與網頁版說明</h3><p>海盜踢人變體（房主可開關，預設開啟）：停在 13 的船都滿員時，海盜可踢一人下水自己上船；有空位時須先上空位；兩位海盜都上船時，後上者不能踢海盜船長；海盜頭先選。開局前先進準備室：房主設定人數、機器人補位與變體，真人按「準備」（可取消），座位達設定人數且全員準備後自動倒數 3 秒開始（有人取消或房主改設定就停止）；只有快速單人測試可直接開始。機器人難度簡單／中等／困難／專家（預設中等，全房共用）。</p>
+</div></details>
+</body>
 </html>
