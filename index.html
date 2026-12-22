@@ -1398,6 +1398,7 @@
         }
       }
       function resetToLobby(state) {
+        state.seats = state.seats.filter(function (s) { return !s.kicked; });
         state.phase = "lobby"; state.round = 0; state.captainId = null; state.prevCaptainId = null;
         state.auction = null; state.ships = []; state.placements = null; state.placeStage = null;
         state.turnSeatId = null; state.lastDice = null; state.pirateBoard = null;
@@ -2859,18 +2860,26 @@
           }
           case "kick": {
             requireHost(state, seat);
-            if (state.phase !== "lobby") throw new Error("對局進行中不能踢人，可改用託管");
             var target = seatById(state, args.seatId);
             if (!target || target.id === state.hostSeatId) throw new Error("不能踢這位玩家");
-            state.seats = state.seats.filter(function (s) { return s.id !== target.id; });
-            resetReady(state);
-            log(state, target.name + " 已被房主移出房間，全員準備狀態已重置，請重新準備。");
+            if (state.phase === "lobby" || state.phase === "finished") {
+              state.seats = state.seats.filter(function (s) { return s.id !== target.id; });
+              resetReady(state);
+              log(state, target.name + " 已被房主移出房間，全員準備狀態已重置，請重新準備。");
+            } else {
+              if (target.isBot) throw new Error("機器人座位不用踢出");
+              target.kicked = true;
+              target.botControlled = true;
+              target.token = uid() + uid();
+              target.tokenHash = ""; /* 新 token 無人知道，被踢者無法接回 */
+              log(state, target.name + " 已被房主移出房間，座位由機器人接手，本局繼續。");
+            }
             return { removedSeatId: target.id };
           }
           case "trustee": {
             requireHost(state, seat);
             var t2 = seatById(state, args.seatId);
-            if (!t2 || t2.isBot) throw new Error("這位玩家不需要託管");
+            if (!t2 || t2.isBot || t2.kicked) throw new Error("這位玩家不需要託管");
             t2.botControlled = Boolean(args.on);
             log(state, t2.name + (t2.botControlled ? " 已託管給機器人代打。" : " 已取消託管。"));
             return;
@@ -3045,6 +3054,7 @@
           seats: state.seats.map(function (s) {
             return {
               id: s.id, name: s.name, isBot: s.isBot, botControlled: s.botControlled,
+              kicked: Boolean(s.kicked),
               connState: s.connState, colorIdx: s.colorIdx, cash: s.cash,
               shareCount: unencumberedCount(s) + encumberedCount(s),
               encumberedCount: encumberedCount(s),
@@ -3093,6 +3103,7 @@
       }
       function setJoinError(text) {
         ui.joinError = text;
+        if (ui.busyArea === "join") ui.busyArea = "";
         if (text) ui.scrollToError = "joinError";
       }
       function setNotice(text) {
@@ -3489,12 +3500,32 @@
             if (!state) { try { conn.send({ kind: "error", message: "房間尚未就緒" }); } catch (e) {} return; }
             var existing = data.token
               ? state.seats.filter(function (s) {
-                  return (s.token && s.token === data.token) ||
-                    (s.tokenHash && s.tokenHash === tokenHash(String(data.token)));
+                  return !s.kicked && ((s.token && s.token === data.token) ||
+                    (s.tokenHash && s.tokenHash === tokenHash(String(data.token))));
                 })[0]
               : null;
+            if (!existing) {
+              /* 同裝置 token 不見了（重新整理）也沒關係：同名＋斷線/託管中
+                 的座位直接接回，遊戲中也可以，不用等下一局。 */
+              var wantedName = String(data.name || "").trim().slice(0, 12);
+              if (wantedName) {
+                existing = state.seats.filter(function (s) {
+                  if (s.isBot || s.kicked || s.name !== wantedName ||
+                      s.id === state.hostSeatId) return false;
+                  var live = client.conns[s.id];
+                  return s.botControlled || s.connState === "offline" ||
+                    s.connState === "away" || s.online === false ||
+                    !live || !live.open;
+                })[0] || null;
+                if (existing) {
+                  existing.token = uid() + uid();
+                  existing.tokenHash = tokenHash(existing.token);
+                }
+              }
+            }
             if (existing && !existing.token) { existing.token = String(data.token); existing.tokenHash = ""; }
             if (existing) {
+              existing.botControlled = false; /* 回來了就自己玩，不再機器人代打 */
               boundSeatId = existing.id;
               var wasOffline = markSeatOnline(existing);
               client.conns[existing.id] = conn;
@@ -3576,13 +3607,48 @@
         conn.on("error", function () {});
       }
       var joinTries = 0;
+      var joinRetryTimer = null;
+      function storedRejoinToken(code) {
+        try { return localStorage.getItem("bg-rejoin-manila-" + code) || ""; }
+        catch (e) { return ""; }
+      }
+      function saveRejoinToken(code, token) {
+        try {
+          if (code && token) localStorage.setItem("bg-rejoin-manila-" + code, token);
+        } catch (e) {}
+      }
+      function clearRejoinToken(code) {
+        try { localStorage.removeItem("bg-rejoin-manila-" + code); } catch (e) {}
+      }
+      function joinAttemptText() {
+        return "（第 " + (joinTries + 1) + " 次嘗試，最多 6 次）";
+      }
+      function cancelJoin() {
+        if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
+        client.joinGen = (client.joinGen || 0) + 1;
+        client.intentionalLeave = true;
+        if (client.peer && client.mode !== "host") {
+          try { client.peer.destroy(); } catch (e) {}
+          client.peer = null;
+        }
+        client.hostConn = null;
+        if (client.mode !== "host") client.mode = "home";
+        ui.busy = "";
+        ui.busyArea = "";
+        ui.joinError = "已取消加入。";
+        render();
+      }
       /* 朋友首次加入時房主可能正切回前景重新登記房間碼：peer-unavailable／
          逾時先自動重試約 5 次（間隔 2.5 秒）才顯示找不到房間；
          已在房間內的重連失敗維持原重連／接手流程，不走這裡。 */
       function retryFirstJoin(code) {
+        if (joinRetryTimer) return true; /* 同時只跑一條加入重試 */
         if (joinTries >= 5) return false;
         joinTries += 1;
-        setTimeout(function () {
+        ui.busy = "正在連線到房間 " + code + "…" + joinAttemptText();
+        render();
+        joinRetryTimer = setTimeout(function () {
+          joinRetryTimer = null;
           if (!client.intentionalLeave && client.mode !== "host" && ui.busyArea === "join") {
             joinRoom(code, false, true);
           }
@@ -3590,6 +3656,7 @@
         return true;
       }
       function joinRoom(code, isReconnect, isJoinRetry) {
+        if (!isReconnect && !isJoinRetry && ui.busyArea === "join") return; /* 已在加入中 */
         if (!isReconnect && !isJoinRetry) joinTries = 0;
         if (!isReconnect && !cleanName("join")) return;
         code = String(code || "").trim().toUpperCase();
@@ -3597,12 +3664,13 @@
         if (typeof Peer === "undefined") {
           setJoinError("連線元件載入失敗，請檢查網路後重新整理。"); render(); return;
         }
-        if (!isReconnect) { ui.busy = "正在連線到房間 " + code + "…"; ui.busyArea = "join"; ui.joinError = ""; render(); }
+        if (!isReconnect) { client.intentionalLeave = false; ui.busy = "正在連線到房間 " + code + "…" + joinAttemptText(); ui.busyArea = "join"; ui.joinError = ""; render(); }
         var peer = new Peer(undefined, { pingInterval: 3000 });
         client.peer = peer;
+        var gen = (client.joinGen = (client.joinGen || 0) + 1);
         var settled = false;
         var timer = setTimeout(function () {
-          if (settled) return;
+          if (settled || gen !== client.joinGen) return;
           settled = true;
           try { peer.destroy(); } catch (e) {}
           if (isReconnect) { scheduleReconnect(); return; }
@@ -3615,7 +3683,7 @@
           var conn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
           client.hostConn = conn;
           conn.on("open", function () {
-            conn.send({ kind: "join", name: ui.name.trim().slice(0, 12), token: client.myToken || "" });
+            conn.send({ kind: "join", name: ui.name.trim().slice(0, 12), token: client.myToken || storedRejoinToken(code) || "" });
           });
           conn.on("data", function (data) {
             if (!data || typeof data !== "object") return;
@@ -3623,10 +3691,11 @@
               settled = true; clearTimeout(timer);
               client.mode = "guest"; client.solo = false; client.code = code;
               client.mySeatId = data.seatId; client.myToken = data.token;
+              saveRejoinToken(code, data.token);
               client.view = data.view; client.connStatus = ""; syncCountdown(client.view);
               client.snapshot = data.snapshot || null;
               client.reconnectTries = 0; client.lastPongAt = Date.now(); client.connStale = false;
-              ui.busy = "";
+              ui.busy = ""; ui.busyArea = "";
               render();
             } else if (data.kind === "view") {
               client.view = data.view; client.lastPongAt = Date.now(); client.connStale = false;
@@ -3645,6 +3714,7 @@
               } else setNotice(data.message || "發生錯誤");
             } else if (data.kind === "kicked") {
               client.intentionalLeave = true;
+              clearRejoinToken(code);
               exitToHome(data.message || "你已被移出房間");
             } else if (data.kind === "hostTransfer") {
               if ("snapshot" in data) client.snapshot = data.snapshot || null;
@@ -3658,7 +3728,7 @@
             }
           });
           conn.on("close", function () {
-            if (client.intentionalLeave) return;
+            if (client.intentionalLeave || gen !== client.joinGen) return;
             if (!settled) {
               settled = true; clearTimeout(timer);
               if (isReconnect) { scheduleReconnect(); return; }
@@ -3680,7 +3750,7 @@
           }
         });
         peer.on("error", function (err) {
-          if (settled) return;
+          if (settled || gen !== client.joinGen) return;
           if (err && err.type === "peer-unavailable") {
             settled = true; clearTimeout(timer);
             try { peer.destroy(); } catch (e) {}
@@ -3808,7 +3878,7 @@
         client.reconnectTries = 0; client.lastPongAt = 0; client.connStale = false;
         client.countdownDeadline = null; client.snapshot = null; client.takingOver = false;
         ui.cardInfo = null; ui.chatText = ""; ui.bidAmount = ""; ui.pilotMoves = []; ui.loadSel = {};
-        ui.busy = ""; ui.confirmAbort = false; ui.confirmLeave = false;
+        ui.busy = ""; ui.busyArea = ""; ui.confirmAbort = false; ui.confirmLeave = false;
         render();
         if (message) setNotice(message);
       }
@@ -3950,7 +4020,8 @@
           '<label class="lbl" for="joinCodeInput">房間碼</label>' +
           '<input id="joinCodeInput" class="field" maxlength="6" placeholder="6 碼英數字" style="text-transform:uppercase" value="' + esc(ui.joinCode) + '">' +
           (ui.joinError ? '<p class="home-error" id="joinError" role="alert">' + esc(ui.joinError) + "</p>" : "") +
-          (ui.busy && ui.busyArea === "join" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" : "") +
+          (ui.busy && ui.busyArea === "join" ? '<p class="home-busy" role="status">' + esc(ui.busy) + "</p>" +
+            '<div class="row mt"><button class="btn" data-act="cancelJoin">取消加入</button></div>' : "") +
           '<div class="row mt"><button class="btn primary" data-act="joinRoom">加入房間（進準備室）</button></div>' +
           '<p class="muted small-text">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；' +
           '全員準備後自動倒數開始。斷線時重新加入同一房間碼，會回到原本座位。</p></section>' +
@@ -4004,12 +4075,13 @@
                 : ' <span class="tag ready-off">未準備</span>';
           }
           var controls = "";
-          if (isHost && s.id !== view.hostSeatId && !s.isBot) {
+          if (isHost && s.id !== view.hostSeatId && !s.isBot && !s.kicked) {
             if (view.phase === "lobby") {
-              controls = '<button class="btn small danger" data-act="kick" data-seat="' + s.id + '">移出</button>';
+              controls = '<button class="btn small danger" data-act="kick" data-seat="' + s.id + '">踢出</button>';
             } else if (view.phase !== "finished") {
               controls = '<button class="btn small" data-act="trustee" data-seat="' + s.id + '" data-on="' + (s.botControlled ? "0" : "1") + '">' +
-                (s.botControlled ? "取消託管" : "託管給機器人") + "</button>";
+                (s.botControlled ? "取消託管" : "託管給機器人") + "</button>" +
+                ' <button class="btn small danger" data-act="kick" data-seat="' + s.id + '">踢出</button>';
             }
           }
           if (isHost && s.isBot && view.phase === "lobby") {
@@ -4590,10 +4662,11 @@
           var backs = "";
           for (var b = 0; b < Math.min(s.shareCount, 5); b++) backs += "<i></i>";
           var controls = "";
-          if (isHost && s.id !== view.hostSeatId && !s.isBot && view.phase !== "finished") {
+          if (isHost && s.id !== view.hostSeatId && !s.isBot && view.phase !== "finished" && !s.kicked) {
             controls = '<div class="p-ctl"><button class="btn small" data-act="trustee" data-seat="' + s.id +
               '" data-on="' + (s.botControlled ? "0" : "1") + '">' +
-              (s.botControlled ? "取消託管" : "託管給機器人") + "</button></div>";
+              (s.botControlled ? "取消託管" : "託管給機器人") + "</button>" +
+              ' <button class="btn small danger" data-act="kick" data-seat="' + s.id + '">踢出</button></div>';
           }
           return '<div class="scout-player' + (view.turnSeatId === s.id ? " turn" : "") +
             (s.id === client.mySeatId ? " me" : "") + '">' +
@@ -4817,7 +4890,17 @@
             break;
           }
           case "readyToggle": act("ready", { ready: btn.getAttribute("data-ready") === "1" }); break;
-          case "kick": act("kick", { seatId: btn.getAttribute("data-seat") }); break;
+          case "kick": {
+            var kickSeatObj = view ? view.seats.filter(function (x) { return x.id === btn.getAttribute("data-seat"); })[0] : null;
+            if (kickSeatObj && !kickSeatObj.isBot) {
+              var inGameKick = view.phase !== "lobby" && view.phase !== "finished";
+              if (!window.confirm("確定要踢出「" + kickSeatObj.name + "」嗎？" +
+                  (inGameKick ? "他的座位會由機器人接手，本局繼續。" : "他會離開房間。"))) break;
+            }
+            act("kick", { seatId: btn.getAttribute("data-seat") });
+            break;
+          }
+          case "cancelJoin": cancelJoin(); break;
           case "trustee": act("trustee", { seatId: btn.getAttribute("data-seat"), on: btn.getAttribute("data-on") === "1" }); break;
           case "bid": {
             var bidEl = document.getElementById("bidInput");
